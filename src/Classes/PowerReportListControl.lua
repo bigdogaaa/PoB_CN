@@ -4,6 +4,7 @@
 -- Power Report control.
 --
 
+local ui = require("Modules.Localization").ui
 local t_insert = table.insert
 local t_remove = table.remove
 local t_sort = table.sort
@@ -38,7 +39,7 @@ function PowerReportListClass:PowerReportListControl(anchor, rect, nodeSelectCal
 			self:ReList()
 			self:ReSort(3) -- Sort by power
 		end)
-	self.controls.masteryCheck = new("CheckBoxControl"):CheckBoxControl({"RIGHT", self.controls.filterSelect, "LEFT"}, {-120, 0, 18}, "Show Masteries:", function(state)
+	self.controls.masteryCheck = new("CheckBoxControl"):CheckBoxControl({"RIGHT", self.controls.filterSelect, "LEFT"}, {-120, 0, 18}, ui("Show Masteries:"), function(state)
 		self.showMasteries = state
 		self:ReList()
 		self:ReSort(3) -- Sort by power

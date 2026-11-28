@@ -157,16 +157,12 @@ function TooltipClass:AddLine(size, text, font, modLine, background)
 		end
 		for line in s_gmatch(text .. "\n", "([^\n]*)\n") do
 			if line:match("^.*(Equipping)") == "Equipping" or line:match("^.*(Removing)") == "Removing" then
-				t_insert(self.blocks, { height = size + 2})
-			else
-				self.blocks[#self.blocks].height = self.blocks[#self.blocks].height + size + 2
+				t_insert(self.blocks, { height = 0 })
 			end
-			if self.maxWidth then
-				for _, wrappedLine in ipairs(main:WrapString(line, size, self.maxWidth - H_PAD)) do
-					t_insert(self.lines, { size = size, text = wrappedLine, block = #self.blocks, font = fontToUse, center = self.center, modLine = modLine, background = background })
-				end
-			else
-				t_insert(self.lines, { size = size, text = line, block = #self.blocks, font = fontToUse, center = self.center, modLine = modLine, background = background })
+			local rows = self.maxWidth and main:WrapString(line, size, self.maxWidth - H_PAD) or { line }
+			self.blocks[#self.blocks].height = self.blocks[#self.blocks].height + #rows * (size + 2)
+			for _, wrappedLine in ipairs(rows) do
+				t_insert(self.lines, { size = size, text = wrappedLine, block = #self.blocks, font = fontToUse, center = self.center, modLine = modLine, background = background })
 			end
 		end
 	end

@@ -3,6 +3,7 @@
 -- Module: Compare Buy Similar
 -- Buy Similar popup UI and trade search URL builder for the Compare tab.
 --
+local ui = require("Modules.Localization").ui
 local t_insert = table.insert
 local m_floor = math.floor
 local dkjson = require "dkjson"
@@ -381,7 +382,7 @@ function M.openPopup(item, slotName, primaryBuild)
 	end
 
 	-- Realm dropdown
-	controls.realmLabel = new("LabelControl"):LabelControl({"TOPLEFT", nil, "TOPLEFT"}, {leftMargin, ctrlY, 0, 16}, "^7Realm:")
+	controls.realmLabel = new("LabelControl"):LabelControl({"TOPLEFT", nil, "TOPLEFT"}, {leftMargin, ctrlY, 0, 16}, ui("^7Realm:"))
 	controls.realmDrop = new("DropDownControl"):DropDownControl({"LEFT", controls.realmLabel, "RIGHT"}, {4, 0, 80, 20}, {"PC", "PS4", "Xbox"}, function(index, value)
 		local realmApiId = REALM_API_IDS[value] or "pc"
 		fetchLeaguesForRealm(realmApiId)
@@ -393,7 +394,7 @@ function M.openPopup(item, slotName, primaryBuild)
 	end
 
 	-- League dropdown
-	controls.leagueLabel = new("LabelControl"):LabelControl({"LEFT", controls.realmDrop, "RIGHT"}, {12, 0, 0, 16}, "^7League:")
+	controls.leagueLabel = new("LabelControl"):LabelControl({"LEFT", controls.realmDrop, "RIGHT"}, {12, 0, 0, 16}, ui("^7League:"))
 	controls.leagueDrop = new("DropDownControl"):DropDownControl({"LEFT", controls.leagueLabel, "RIGHT" }, { 4, 0, 160, 20 },
 		{ "Loading..." }, function(index, value)
 			local realmApiId = REALM_API_IDS[controls.realmDrop:GetSelValue()] or "pc"
@@ -411,7 +412,7 @@ function M.openPopup(item, slotName, primaryBuild)
 	if M.lastListedIndex then
 		controls.listedDrop:SetSel(M.lastListedIndex, true)
 	end
-	controls.listedLabel = new("LabelControl"):LabelControl({"RIGHT", controls.listedDrop, "LEFT"}, {-4, 0, 0, 16}, "^7Listed:")
+	controls.listedLabel = new("LabelControl"):LabelControl({"RIGHT", controls.listedDrop, "LEFT"}, {-4, 0, 0, 16}, ui("^7Listed:"))
 
 	-- Fetch initial leagues for the selected realm
 	fetchLeaguesForRealm(REALM_API_IDS[controls.realmDrop:GetSelValue()] or "pc")
@@ -425,17 +426,17 @@ function M.openPopup(item, slotName, primaryBuild)
 	else
 		-- Category label
 		local categoryLabel = tradeHelpers.getTradeCategoryLabel(slotName, item)
-		controls.categoryLabel = new("LabelControl"):LabelControl({"TOPLEFT", nil, "TOPLEFT"}, {leftMargin, ctrlY, 0, 16}, "^7Category: " .. categoryLabel)
+		controls.categoryLabel = new("LabelControl"):LabelControl({"TOPLEFT", nil, "TOPLEFT"}, {leftMargin, ctrlY, 0, 16}, ui("^7Category: ") .. categoryLabel)
 		ctrlY = ctrlY + rowHeight
 
 		-- Base type checkbox
 		controls.baseTypeCheck = new("CheckBoxControl"):CheckBoxControl(nil, {-popupWidth/2 + leftMargin + checkboxSize/2, ctrlY, checkboxSize}, "", rebuildUrl)
-		controls.baseTypeLabel = new("LabelControl"):LabelControl({"LEFT", controls.baseTypeCheck, "RIGHT"}, {4, 0, 0, 16}, "^7Use specific base: " .. (item.baseName or "Unknown"))
+		controls.baseTypeLabel = new("LabelControl"):LabelControl({"LEFT", controls.baseTypeCheck, "RIGHT"}, {4, 0, 0, 16}, ui("^7Use specific base: ") .. (item.baseName or "Unknown"))
 		ctrlY = ctrlY + rowHeight
 
 		-- Item level
 		ctrlY = ctrlY + 4
-		controls.ilvlLabel = new("LabelControl"):LabelControl({"TOPLEFT", nil, "TOPLEFT"}, {leftMargin, ctrlY, 0, 16}, "^7Item Level:")
+		controls.ilvlLabel = new("LabelControl"):LabelControl({"TOPLEFT", nil, "TOPLEFT"}, {leftMargin, ctrlY, 0, 16}, ui("^7Item Level:"))
 		controls.ilvlMin = tradeHelpers.newPlainNumericEdit(nil, { minFieldX - popupWidth / 2, ctrlY, fieldW, fieldH }, "", "Min", 4, true, rebuildUrl)
 		controls.ilvlMax = tradeHelpers.newPlainNumericEdit(nil, { maxFieldX - popupWidth / 2, ctrlY, fieldW, fieldH }, "", "Max", 4, true, rebuildUrl)
 		ctrlY = ctrlY + rowHeight
@@ -517,7 +518,7 @@ function M.openPopup(item, slotName, primaryBuild)
 
 	-- Search button
 	ctrlY = ctrlY + 8
-	controls.search = new("ButtonControl"):ButtonControl(nil, { 0, ctrlY, 110, 20 }, "Open URL", function()
+	controls.search = new("ButtonControl"):ButtonControl(nil, { 0, ctrlY, 110, 20 }, ui("Open URL"), function()
 		Copy(uri)
 		OpenURL(uri)
 	end, nil)
@@ -526,7 +527,7 @@ function M.openPopup(item, slotName, primaryBuild)
 		return uri and uri ~= ""
 	end
 
-	controls.close = new("ButtonControl"):ButtonControl(nil, { popupWidth / 2 - 50, ctrlY, 60, 20 }, "Close", function()
+	controls.close = new("ButtonControl"):ButtonControl(nil, { popupWidth / 2 - 50, ctrlY, 60, 20 }, ui("Close"), function()
 		main:ClosePopup()
 	end)
 

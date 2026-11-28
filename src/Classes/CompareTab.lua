@@ -3,6 +3,7 @@
 -- Module: Compare Tab
 -- Manages build comparison state and renders the comparison screen.
 --
+local ui = require("Modules.Localization").ui
 local t_insert = table.insert
 local t_remove = table.remove
 local m_min = math.min
@@ -232,7 +233,7 @@ function CompareTabClass:InitControls()
 	end
 
 	-- Build B selector dropdown
-	self.controls.compareBuildLabel = new("LabelControl"):LabelControl({"TOPLEFT", self.controls.subTabAnchor, "TOPLEFT"}, {0, -88, 0, 16}, "^7Compare with:")
+	self.controls.compareBuildLabel = new("LabelControl"):LabelControl({"TOPLEFT", self.controls.subTabAnchor, "TOPLEFT"}, {0, -88, 0, 16}, ui("^7Compare with:"))
 	self.controls.compareBuildSelect = new("DropDownControl"):DropDownControl({"LEFT", self.controls.compareBuildLabel, "RIGHT"}, {4, 0, 250, 20}, {}, function(index, value)
 		if index and index > 0 and index <= #self.compareEntries then
 			self.activeCompareIndex = index
@@ -244,12 +245,12 @@ function CompareTabClass:InitControls()
 	end
 
 	-- Import button (opens import popup)
-	self.controls.importBtn = new("ButtonControl"):ButtonControl({"LEFT", self.controls.compareBuildSelect, "RIGHT"}, {8, 0, 100, 20}, "Import...", function()
+	self.controls.importBtn = new("ButtonControl"):ButtonControl({"LEFT", self.controls.compareBuildSelect, "RIGHT"}, {8, 0, 100, 20}, ui("Import..."), function()
 		self:OpenImportPopup()
 	end)
 
 	-- Re-import current build button
-	self.controls.reimportBtn = new("ButtonControl"):ButtonControl({"LEFT", self.controls.importBtn, "RIGHT"}, {4, 0, 140, 20}, "Re-import Current", function()
+	self.controls.reimportBtn = new("ButtonControl"):ButtonControl({"LEFT", self.controls.importBtn, "RIGHT"}, {4, 0, 140, 20}, ui("Re-import Current"), function()
 		self:ReimportPrimary()
 	end)
 	self.controls.reimportBtn.tooltipFunc = function(tooltip)
@@ -259,15 +260,15 @@ function CompareTabClass:InitControls()
 			local charSelect = importTab.controls.charSelect
 			local charData = charSelect and charSelect.list and charSelect.list[charSelect.selIndex]
 			if charData and charData.char then
-				tooltip:AddLine(16, "Re-import character from the game server:")
+				tooltip:AddLine(16, ui("Re-import character from the game server:"))
 				tooltip:AddLine(14, "^7" .. charData.char.name .. " (" .. charData.char.class .. ", " .. charData.char.league .. ")")
 			else
-				tooltip:AddLine(16, "Re-import the currently selected character.")
+				tooltip:AddLine(16, ui("Re-import the currently selected character."))
 			end
-			tooltip:AddLine(14, "^7Refreshes passive tree, jewels, items, and skills.")
+			tooltip:AddLine(14, ui("^7Refreshes passive tree, jewels, items, and skills."))
 		else
-			tooltip:AddLine(16, "^7No character selected.")
-			tooltip:AddLine(14, "^7Go to Import/Export Build tab and select a character first.")
+			tooltip:AddLine(16, ui("^7No character selected."))
+			tooltip:AddLine(14, ui("^7Go to Import/Export Build tab and select a character first."))
 		end
 	end
 	self.controls.reimportBtn.enabled = function()
@@ -278,7 +279,7 @@ function CompareTabClass:InitControls()
 	end
 
 	-- Remove comparison build button
-	self.controls.removeBtn = new("ButtonControl"):ButtonControl({"LEFT", self.controls.reimportBtn, "RIGHT"}, {4, 0, 70, 20}, "Remove", function()
+	self.controls.removeBtn = new("ButtonControl"):ButtonControl({"LEFT", self.controls.reimportBtn, "RIGHT"}, {4, 0, 70, 20}, ui("Remove"), function()
 		if self.activeCompareIndex > 0 and self.activeCompareIndex <= #self.compareEntries then
 			self:RemoveBuild(self.activeCompareIndex)
 		end
@@ -295,7 +296,7 @@ function CompareTabClass:InitControls()
 	end
 
 	-- Tree spec selector for comparison build
-	self.controls.compareSpecLabel = new("LabelControl"):LabelControl({"TOPLEFT", self.controls.subTabAnchor, "TOPLEFT"}, {0, -54, 0, 16}, "^7Tree set:")
+	self.controls.compareSpecLabel = new("LabelControl"):LabelControl({"TOPLEFT", self.controls.subTabAnchor, "TOPLEFT"}, {0, -54, 0, 16}, ui("^7Tree set:"))
 	self.controls.compareSpecLabel.shown = setsEnabled
 	self.controls.compareSpecSelect = new("DropDownControl"):DropDownControl({"LEFT", self.controls.compareSpecLabel, "RIGHT"}, {2, 0, 150, 20}, {}, function(index, value)
 		local entry = self:GetActiveCompare()
@@ -312,7 +313,7 @@ function CompareTabClass:InitControls()
 	self.controls.compareSpecSelect.enableDroppedWidth = true
 
 	-- Skill set selector for comparison build
-	self.controls.compareSkillSetLabel = new("LabelControl"):LabelControl({"LEFT", self.controls.compareSpecSelect, "RIGHT"}, {8, 0, 0, 16}, "^7Skill set:")
+	self.controls.compareSkillSetLabel = new("LabelControl"):LabelControl({"LEFT", self.controls.compareSpecSelect, "RIGHT"}, {8, 0, 0, 16}, ui("^7Skill set:"))
 	self.controls.compareSkillSetLabel.shown = setsEnabled
 	self.controls.compareSkillSetSelect = new("DropDownControl"):DropDownControl({"LEFT", self.controls.compareSkillSetLabel, "RIGHT"}, {2, 0, 150, 20}, {}, function(index, value)
 		local entry = self:GetActiveCompare()
@@ -322,7 +323,7 @@ function CompareTabClass:InitControls()
 	end)
 	self.controls.compareSkillSetSelect.enabled = setsEnabled
 	-- Item set selector for comparison build
-	self.controls.compareItemSetLabel = new("LabelControl"):LabelControl({"LEFT", self.controls.compareSkillSetSelect, "RIGHT"}, {8, 0, 0, 16}, "^7Item set:")
+	self.controls.compareItemSetLabel = new("LabelControl"):LabelControl({"LEFT", self.controls.compareSkillSetSelect, "RIGHT"}, {8, 0, 0, 16}, ui("^7Item set:"))
 	self.controls.compareItemSetLabel.shown = setsEnabled
 	self.controls.compareItemSetSelect = new("DropDownControl"):DropDownControl({"LEFT", self.controls.compareItemSetLabel, "RIGHT"}, {2, 0, 150, 20}, {}, function(index, value)
 		local entry = self:GetActiveCompare()
@@ -332,7 +333,7 @@ function CompareTabClass:InitControls()
 	end)
 	self.controls.compareItemSetSelect.enabled = setsEnabled
 	-- Config set selector for comparison build
-	self.controls.compareConfigSetLabel = new("LabelControl"):LabelControl({"LEFT", self.controls.compareItemSetSelect, "RIGHT"}, {8, 0, 0, 16}, "^7Config set:")
+	self.controls.compareConfigSetLabel = new("LabelControl"):LabelControl({"LEFT", self.controls.compareItemSetSelect, "RIGHT"}, {8, 0, 0, 16}, ui("^7Config set:"))
 	self.controls.compareConfigSetLabel.shown = setsEnabled
 	self.controls.compareConfigSetSelect = new("DropDownControl"):DropDownControl({"LEFT", self.controls.compareConfigSetLabel, "RIGHT"}, {2, 0, 150, 20}, {}, function(index, value)
 		local entry = self:GetActiveCompare()
@@ -351,7 +352,7 @@ function CompareTabClass:InitControls()
 	-- ============================================================
 	-- Comparison build main skill selector (row between sets and sub-tabs)
 	-- ============================================================
-	self.controls.cmpSkillLabel = new("LabelControl"):LabelControl({"TOPLEFT", self.controls.subTabAnchor, "TOPLEFT"}, {0, -32, 0, 16}, "^7Skill:")
+	self.controls.cmpSkillLabel = new("LabelControl"):LabelControl({"TOPLEFT", self.controls.subTabAnchor, "TOPLEFT"}, {0, -32, 0, 16}, ui("^7Skill:"))
 	self.controls.cmpSkillLabel.shown = setsEnabled
 	self.controls.cmpSkillLabel.anchor.collapse = true
 
@@ -400,7 +401,7 @@ function CompareTabClass:InitControls()
 	self.controls.cmpSkillPart.anchor.collapse = true
 
 	-- Stage count
-	self.controls.cmpStageCountLabel = new("LabelControl"):LabelControl({"LEFT", self.controls.cmpSkillPart, "RIGHT"}, {6, 0, 0, 16}, "^7Stages:")
+	self.controls.cmpStageCountLabel = new("LabelControl"):LabelControl({"LEFT", self.controls.cmpSkillPart, "RIGHT"}, {6, 0, 0, 16}, ui("^7Stages:"))
 	self.controls.cmpStageCountLabel.shown = function() return self.controls.cmpStageCount.shown end
 	self.controls.cmpStageCountLabel.anchor.collapse = true
 	self.controls.cmpStageCount = new("EditControl"):EditControl({ "LEFT", self.controls.cmpStageCountLabel, "RIGHT" }, { 4, 0, 52, 20 }, "", nil, "%D", 5, function(buf)
@@ -421,7 +422,7 @@ function CompareTabClass:InitControls()
 	self.controls.cmpStageCount.anchor.collapse = true
 
 	-- Mine count
-	self.controls.cmpMineCountLabel = new("LabelControl"):LabelControl({"LEFT", self.controls.cmpStageCount, "RIGHT"}, {6, 0, 0, 16}, "^7Mines:")
+	self.controls.cmpMineCountLabel = new("LabelControl"):LabelControl({"LEFT", self.controls.cmpStageCount, "RIGHT"}, {6, 0, 0, 16}, ui("^7Mines:"))
 	self.controls.cmpMineCountLabel.shown = function() return self.controls.cmpMineCount.shown end
 	self.controls.cmpMineCountLabel.anchor.collapse = true
 	self.controls.cmpMineCount = new("EditControl"):EditControl({ "LEFT", self.controls.cmpMineCountLabel, "RIGHT" }, { 4, 0, 52, 20 }, "", nil, "%D", 5, function(buf)
@@ -488,10 +489,10 @@ function CompareTabClass:InitControls()
 	-- Calcs view skill detail controls (per-build, independent of sidebar & regular Calcs tab)
 	-- ============================================================
 	local calcsBuffModeDropList = {
-		{ label = "Unbuffed", buffMode = "UNBUFFED" },
-		{ label = "Buffed", buffMode = "BUFFED" },
-		{ label = "In Combat", buffMode = "COMBAT" },
-		{ label = "Effective DPS", buffMode = "EFFECTIVE" },
+		{ label = ui("Unbuffed"), buffMode = "UNBUFFED" },
+		{ label = ui("Buffed"), buffMode = "BUFFED" },
+		{ label = ui("In Combat"), buffMode = "COMBAT" },
+		{ label = ui("Effective DPS"), buffMode = "EFFECTIVE" },
 	}
 	-- Primary build calcs skill controls
 	self.controls.primCalcsSocketGroup = new("DropDownControl"):DropDownControl(nil, {0, 0, 200, 18}, {}, function(index, value)
@@ -724,7 +725,7 @@ function CompareTabClass:InitControls()
 	end)
 	self.controls.cmpCalcsMode.shown = false
 
-	self.controls.calcsShowOnlyDifferencesCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 18}, "Show only differences", function(state)
+	self.controls.calcsShowOnlyDifferencesCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 18}, ui("Show only differences"), function(state)
 		self.calcsShowOnlyDifferences = state
 	end, "Show only rows that differ between both builds. Disable to include unchanged rows.")
 	self.controls.calcsShowOnlyDifferencesCheck.shown = function()
@@ -751,7 +752,7 @@ function CompareTabClass:InitControls()
 	end
 
 	-- Overlay toggle checkbox
-	self.controls.treeOverlayCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 20}, "Overlay comparison", function(state)
+	self.controls.treeOverlayCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 20}, ui("Overlay comparison"), function(state)
 		self.treeOverlayMode = state
 		self.treeSearchNeedsSync = true
 		if not state and self.primaryBuild.treeTab and self.primaryBuild.treeTab.viewer then
@@ -761,7 +762,7 @@ function CompareTabClass:InitControls()
 	self.controls.treeOverlayCheck.shown = treeFooterShown
 
 	-- Overlay-mode search (single search for primary viewer)
-	self.controls.overlayTreeSearch = new("EditControl"):EditControl(nil, {0, 0, 300, 20}, "", "Search", "%c", 100, function(buf)
+	self.controls.overlayTreeSearch = new("EditControl"):EditControl(nil, {0, 0, 300, 20}, "", ui("Search"), "%c", 100, function(buf)
 		if self.primaryBuild.treeTab and self.primaryBuild.treeTab.viewer then
 			self.primaryBuild.treeTab.viewer.searchStr = buf
 		end
@@ -771,7 +772,7 @@ function CompareTabClass:InitControls()
 	end
 
 	-- Items expanded mode toggle
-	self.controls.itemsExpandedCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 20}, "Expanded mode", function(state)
+	self.controls.itemsExpandedCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 20}, ui("Expanded mode"), function(state)
 		self.itemsExpandedMode = state
 		self.scrollY = 0
 	end)
@@ -783,7 +784,7 @@ function CompareTabClass:InitControls()
 	local itemsShown = function()
 		return self.compareViewMode == "ITEMS" and self:GetActiveCompare() ~= nil
 	end
-	self.controls.primaryItemSetLabel = new("LabelControl"):LabelControl(nil, {0, 0, 0, 16}, "^7Item set:")
+	self.controls.primaryItemSetLabel = new("LabelControl"):LabelControl(nil, {0, 0, 0, 16}, ui("^7Item set:"))
 	self.controls.primaryItemSetLabel.shown = itemsShown
 	self.controls.primaryItemSetSelect = new("DropDownControl"):DropDownControl(nil, {0, 0, 216, 20}, {}, function(index, value)
 		if self.primaryBuild.itemsTab and self.primaryBuild.itemsTab.itemSetOrderList[index] then
@@ -795,7 +796,7 @@ function CompareTabClass:InitControls()
 	self.controls.primaryItemSetSelect.shown = itemsShown
 
 	-- Item set dropdown for compare build
-	self.controls.compareItemSetLabel2 = new("LabelControl"):LabelControl(nil, {0, 0, 0, 16}, "^7Item set:")
+	self.controls.compareItemSetLabel2 = new("LabelControl"):LabelControl(nil, {0, 0, 0, 16}, ui("^7Item set:"))
 	self.controls.compareItemSetLabel2.shown = itemsShown
 	self.controls.compareItemSetSelect2 = new("DropDownControl"):DropDownControl(nil, {0, 0, 216, 20}, {}, function(index, value)
 		local entry = self:GetActiveCompare()
@@ -807,7 +808,7 @@ function CompareTabClass:InitControls()
 	self.controls.compareItemSetSelect2.shown = itemsShown
 
 	-- Tree set dropdown for primary build
-	self.controls.primaryTreeSetLabel = new("LabelControl"):LabelControl(nil, {0, 0, 0, 16}, "^7Tree set:")
+	self.controls.primaryTreeSetLabel = new("LabelControl"):LabelControl(nil, {0, 0, 0, 16}, ui("^7Tree set:"))
 	self.controls.primaryTreeSetLabel.shown = itemsShown
 	self.controls.primaryTreeSetSelect = new("DropDownControl"):DropDownControl(nil, {0, 0, 216, 20}, {}, function(index, value)
 		if self.primaryBuild.treeTab and self.primaryBuild.treeTab.specList[index] then
@@ -821,7 +822,7 @@ function CompareTabClass:InitControls()
 	self.controls.primaryTreeSetSelect.enableDroppedWidth = true
 
 	-- Tree set dropdown for compare build
-	self.controls.compareTreeSetLabel = new("LabelControl"):LabelControl(nil, {0, 0, 0, 16}, "^7Tree set:")
+	self.controls.compareTreeSetLabel = new("LabelControl"):LabelControl(nil, {0, 0, 0, 16}, ui("^7Tree set:"))
 	self.controls.compareTreeSetLabel.shown = itemsShown
 	self.controls.compareTreeSetSelect = new("DropDownControl"):DropDownControl(nil, {0, 0, 216, 20}, {}, function(index, value)
 		local entry = self:GetActiveCompare()
@@ -862,7 +863,7 @@ function CompareTabClass:InitControls()
 	self.controls.leftVersionSelect.shown = treeFooterShown
 
 	-- Left search (footer, side-by-side only)
-	self.controls.leftTreeSearch = new("EditControl"):EditControl({"TOPLEFT", self.controls.leftFooterAnchor, "TOPLEFT"}, {0, 0, 200, 20}, "", "Search", "%c", 100, function(buf)
+	self.controls.leftTreeSearch = new("EditControl"):EditControl({"TOPLEFT", self.controls.leftFooterAnchor, "TOPLEFT"}, {0, 0, 200, 20}, "", ui("Search"), "%c", 100, function(buf)
 		if self.primaryBuild.treeTab and self.primaryBuild.treeTab.viewer then
 			self.primaryBuild.treeTab.viewer.searchStr = buf
 		end
@@ -895,7 +896,7 @@ function CompareTabClass:InitControls()
 	self.controls.rightVersionSelect.shown = treeFooterShown
 
 	-- Copy compared tree to primary build
-	self.controls.copySpecBtn = new("ButtonControl"):ButtonControl({"LEFT", self.controls.rightVersionSelect, "RIGHT"}, {4, 0, 76, 20}, "Copy tree", function()
+	self.controls.copySpecBtn = new("ButtonControl"):ButtonControl({"LEFT", self.controls.rightVersionSelect, "RIGHT"}, {4, 0, 76, 20}, ui("Copy tree"), function()
 		self:CopyCompareSpecToPrimary(false)
 	end)
 	self.controls.copySpecBtn.shown = treeFooterShown
@@ -904,14 +905,14 @@ function CompareTabClass:InitControls()
 		return entry and entry.treeTab and entry.treeTab.specList[entry.treeTab.activeSpec] ~= nil
 	end
 
-	self.controls.copySpecUseBtn = new("ButtonControl"):ButtonControl({"LEFT", self.controls.copySpecBtn, "RIGHT"}, {2, 0, 100, 20}, "Copy and use", function()
+	self.controls.copySpecUseBtn = new("ButtonControl"):ButtonControl({"LEFT", self.controls.copySpecBtn, "RIGHT"}, {2, 0, 100, 20}, ui("Copy and use"), function()
 		self:CopyCompareSpecToPrimary(true)
 	end)
 	self.controls.copySpecUseBtn.shown = treeFooterShown
 	self.controls.copySpecUseBtn.enabled = self.controls.copySpecBtn.enabled
 
 	-- Right search (footer, side-by-side only)
-	self.controls.rightTreeSearch = new("EditControl"):EditControl({"TOPLEFT", self.controls.rightFooterAnchor, "TOPLEFT"}, {0, 0, 200, 20}, "", "Search", "%c", 100, function(buf)
+	self.controls.rightTreeSearch = new("EditControl"):EditControl({"TOPLEFT", self.controls.rightFooterAnchor, "TOPLEFT"}, {0, 0, 200, 20}, "", ui("Search"), "%c", 100, function(buf)
 		local entry = self:GetActiveCompare()
 		if entry and entry.treeTab and entry.treeTab.viewer then
 			entry.treeTab.viewer.searchStr = buf
@@ -921,7 +922,7 @@ function CompareTabClass:InitControls()
 
 	-- Config view: "Copy Config from Compare Build" button
 	self.controls.copyConfigBtn = new("ButtonControl"):ButtonControl(nil, {0, 0, 240, 20},
-		"Copy Config from Compare Build",
+		ui("Copy Config from Compare Build"),
 		function() self:CopyCompareConfig() end)
 	self.controls.copyConfigBtn.shown = function()
 		return self.compareViewMode == "CONFIG" and self:GetActiveCompare() ~= nil
@@ -940,7 +941,7 @@ function CompareTabClass:InitControls()
 	end
 
 	-- Config view: search bar
-	self.controls.configSearchEdit = new("EditControl"):EditControl(nil, {0, 0, 240, 20}, "", "Search", "%c", 100, nil, nil, nil, true)
+	self.controls.configSearchEdit = new("EditControl"):EditControl(nil, {0, 0, 240, 20}, "", ui("Search"), "%c", 100, nil, nil, nil, true)
 	self.controls.configSearchEdit.shown = function()
 		return self.compareViewMode == "CONFIG" and self:GetActiveCompare() ~= nil
 	end
@@ -949,7 +950,7 @@ function CompareTabClass:InitControls()
 	local configShown = function()
 		return self.compareViewMode == "CONFIG" and self:GetActiveCompare() ~= nil
 	end
-	self.controls.configPrimarySetLabel = new("LabelControl"):LabelControl(nil, {0, 0, 0, 16}, "^7Config set:")
+	self.controls.configPrimarySetLabel = new("LabelControl"):LabelControl(nil, {0, 0, 0, 16}, ui("^7Config set:"))
 	self.controls.configPrimarySetLabel.shown = configShown
 	self.controls.configPrimarySetSelect = new("DropDownControl"):DropDownControl(nil, {0, 0, 150, 20}, nil, function(index, value)
 		local configTab = self.primaryBuild.configTab
@@ -996,39 +997,39 @@ function CompareTabClass:InitControls()
 		if mode == "OUT" or self.controls.comparePowerStatSelect.dropped then
 			return
 		end
-		tooltip:AddLine(14, "Select a metric to calculate power report")
+		tooltip:AddLine(14, ui("Select a metric to calculate power report"))
 	end
 
 	-- Category checkboxes
-	self.controls.comparePowerTreeCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 18}, "Tree:", function(state)
+	self.controls.comparePowerTreeCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 18}, ui("Tree:"), function(state)
 		self.comparePowerCategories.treeNodes = state
 		self.comparePowerDirty = true
 	end, "Include passive tree nodes from compared build")
 	self.controls.comparePowerTreeCheck.shown = powerReportShown
 	self.controls.comparePowerTreeCheck.state = true
 
-	self.controls.comparePowerItemsCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 18}, "Items:", function(state)
+	self.controls.comparePowerItemsCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 18}, ui("Items:"), function(state)
 		self.comparePowerCategories.items = state
 		self.comparePowerDirty = true
 	end, "Include items from compared build")
 	self.controls.comparePowerItemsCheck.shown = powerReportShown
 	self.controls.comparePowerItemsCheck.state = true
 
-	self.controls.comparePowerGemsCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 18}, "Skill gems:", function(state)
+	self.controls.comparePowerGemsCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 18}, ui("Skill gems:"), function(state)
 		self.comparePowerCategories.skillGems = state
 		self.comparePowerDirty = true
 	end, "Include skill gem groups unique to compared build")
 	self.controls.comparePowerGemsCheck.shown = powerReportShown
 	self.controls.comparePowerGemsCheck.state = true
 
-	self.controls.comparePowerSupportGemsCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 18}, "Support gems:", function(state)
+	self.controls.comparePowerSupportGemsCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 18}, ui("Support gems:"), function(state)
 		self.comparePowerCategories.supportGems = state
 		self.comparePowerDirty = true
 	end, "Include support gems from compared build's active skill")
 	self.controls.comparePowerSupportGemsCheck.shown = powerReportShown
 	self.controls.comparePowerSupportGemsCheck.state = true
 
-	self.controls.comparePowerConfigCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 18}, "Config:", function(state)
+	self.controls.comparePowerConfigCheck = new("CheckBoxControl"):CheckBoxControl(nil, {0, 0, 18}, ui("Config:"), function(state)
 		self.comparePowerCategories.config = state
 		self.comparePowerDirty = true
 	end, "Include config option differences from compared build")
@@ -1471,7 +1472,7 @@ function CompareTabClass:OpenImportPopup()
 	-- Use a local variable for state text so it doesn't go into the controls table
 	-- (PopupDialog iterates all controls table entries and expects them to be control objects)
 	local stateText = ""
-	controls.label = new("LabelControl"):LabelControl(nil, {0, 20, 0, 16}, "^7Paste a build code or URL to import as comparison:")
+	controls.label = new("LabelControl"):LabelControl(nil, {0, 20, 0, 16}, ui("^7Paste a build code or URL to import as comparison:"))
 	controls.input = new("EditControl"):EditControl(nil, {0, 50, 450, 20}, "", nil, nil, nil, nil, nil, nil, true)
 	controls.input.enterFunc = function()
 		if controls.input.buf and controls.input.buf ~= "" then
@@ -1484,7 +1485,7 @@ function CompareTabClass:OpenImportPopup()
 	controls.state.label = function()
 		return stateText or ""
 	end
-	controls.go = new("ButtonControl"):ButtonControl(nil, {-118, 130, 80, 20}, "Import", function()
+	controls.go = new("ButtonControl"):ButtonControl(nil, {-118, 130, 80, 20}, ui("Import"), function()
 		local buf = controls.input.buf
 		if not buf or buf == "" then
 			return
@@ -1521,14 +1522,14 @@ function CompareTabClass:OpenImportPopup()
 			stateText = colorCodes.NEGATIVE .. "Invalid build code"
 		end
 	end)
-	controls.importFolder = new("ButtonControl"):ButtonControl(nil, {0, 130, 140, 20}, "Import from Folder", function()
+	controls.importFolder = new("ButtonControl"):ButtonControl(nil, {0, 130, 140, 20}, ui("Import from Folder"), function()
 		main:ClosePopup()
 		self:OpenImportFolderPopup()
 	end)
-	controls.cancel = new("ButtonControl"):ButtonControl(nil, {118, 130, 80, 20}, "Cancel", function()
+	controls.cancel = new("ButtonControl"):ButtonControl(nil, {118, 130, 80, 20}, ui("Cancel"), function()
 		main:ClosePopup()
 	end)
-	main:OpenPopup(500, 160, "Import Comparison Build", controls, "go", "input", "cancel")
+	main:OpenPopup(500, 160, ui("Import Comparison Build"), controls, "go", "input", "cancel")
 end
 
 -- Open the "Import from Folder" popup: browse the user's local builds folder and
@@ -1570,28 +1571,28 @@ function CompareTabClass:OpenImportFolderPopup()
 	local function importBuildEntry(build)
 		local fileHnd = io.open(build.fullFileName, "r")
 		if not fileHnd then
-			main:OpenMessagePopup("Import Error", "Couldn't open '"..build.fullFileName.."'.")
+			main:OpenMessagePopup(ui("Import Error"), "Couldn't open '"..build.fullFileName.."'.")
 			return
 		end
 		local xmlText = fileHnd:read("*a")
 		fileHnd:close()
 		if not xmlText or xmlText == "" then
-			main:OpenMessagePopup("Import Error", "Build file is empty or unreadable.")
+			main:OpenMessagePopup(ui("Import Error"), "Build file is empty or unreadable.")
 			return
 		end
 		if self:ImportBuild(xmlText, build.buildName) then
 			main:ClosePopup()
 		else
-			main:OpenMessagePopup("Import Error", "Failed to import build for comparison.")
+			main:OpenMessagePopup(ui("Import Error"), "Failed to import build for comparison.")
 		end
 	end
 
 	-- Search box and sort dropdown sit above the build list.
-	controls.searchText = new("EditControl"):EditControl({"TOPLEFT", nil, "TOPLEFT"}, {15, 25, 450, 20}, "", "Search", "%c%(%)", 100, function(buf)
+	controls.searchText = new("EditControl"):EditControl({"TOPLEFT", nil, "TOPLEFT"}, {15, 25, 450, 20}, "", ui("Search"), "%c%(%)", 100, function(buf)
 		searchText = buf
 		listHost:FilterBuildList()
 	end, nil, nil, true)
-	controls.searchText:SetPlaceholder("(e.g. class:assassin myfilename)")
+	controls.searchText:SetPlaceholder(ui("(e.g. class:assassin myfilename)"))
 	controls.sort = new("DropDownControl"):DropDownControl({"TOPLEFT", nil, "TOPLEFT"}, {475, 25, 210, 20}, buildListHelpers.buildSortDropList, function(index, value)
 		sortMode = value.sortMode
 		main.buildSortMode = value.sortMode
@@ -1632,18 +1633,18 @@ function CompareTabClass:OpenImportFolderPopup()
 	-- Populate the initial list now that the control (and its path control) exist.
 	listHost:BuildList()
 
-	controls.open = new("ButtonControl"):ButtonControl({"TOPLEFT", nil, "TOPLEFT"}, {255, 465, 80, 20}, "Open", function()
+	controls.open = new("ButtonControl"):ButtonControl({"TOPLEFT", nil, "TOPLEFT"}, {255, 465, 80, 20}, ui("Open"), function()
 		local sel = controls.buildList.selValue
 		if sel then
 			controls.buildList:LoadBuild(sel)
 		end
 	end)
 	controls.open.enabled = function() return controls.buildList.selValue ~= nil end
-	controls.close = new("ButtonControl"):ButtonControl({"TOPLEFT", nil, "TOPLEFT"}, {365, 465, 80, 20}, "Close", function()
+	controls.close = new("ButtonControl"):ButtonControl({"TOPLEFT", nil, "TOPLEFT"}, {365, 465, 80, 20}, ui("Close"), function()
 		main:ClosePopup()
 	end)
 
-	main:OpenPopup(700, 500, "Import from Folder", controls, "open", "searchText", "close")
+	main:OpenPopup(700, 500, ui("Import from Folder"), controls, "open", "searchText", "close")
 end
 
 -- ============================================================

@@ -66,7 +66,7 @@ describe("GemSelectControl", function()
 		control.IsMouseOver = function() return true end
 
 		assert.is_nil(control:OnKeyDown("LEFTBUTTON"))
-		assert.are.equal("Arc", control.buf)
+		assert.are.equal("电弧", control.buf)
 		assert.are.same({ "Arc", true, nil, true }, getChange())
 	end)
 end)

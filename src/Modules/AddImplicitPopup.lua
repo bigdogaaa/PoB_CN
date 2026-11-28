@@ -1,14 +1,16 @@
+local gameText = require("Modules.Localization")
+local ui = require("Modules.Localization").ui
 local m_max = math.max
 local t_insert = table.insert
 
 local M = {}
 
 local function buildModSortList()
-	local sortList = { { label = "Default", stat = nil } }
+	local sortList = { { label = ui("Default"), stat = nil } }
 	local sortStats = {}
 	for _, entry in ipairs(data.powerStatList) do
 		if entry.stat and not entry.ignoreForNodes then
-			t_insert(sortList, { label = entry.label, stat = entry.stat })
+			t_insert(sortList, { label = ui(entry.label), stat = entry.stat })
 			sortStats[entry.stat] = entry
 		end
 	end
@@ -49,7 +51,7 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 		if sourceId == "EXARCH" or sourceId == "EATER" then
 			for i, mod in pairs(displayItem.affixes) do
 				if displayItem:GetModSpawnWeight(mod) > 0 and sourceId:lower() == mod.type:lower() then
-					local modLabel = table.concat(mod, "/")
+					local modLabel = gameText.lines(mod)
 					local group = mod.group:gsub("PinnaclePresence", ""):gsub("UniquePresence", "")
 					if not groupIndexes[group] then
 						t_insert(modList, {})
@@ -130,7 +132,7 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 					goto vestigialContinue
 				end
 				local mod = copyTable(data.itemMods.Vestigial[id])
-				local modLabel = colorCodes.VESTIGIAL .. table.concat(mod, "/")
+				local modLabel = colorCodes.VESTIGIAL .. gameText.lines(mod)
 				t_insert(modList, { {
 					label = modLabel,
 					mod = mod,
@@ -168,17 +170,17 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 			-- this is the only exception to the above, as it occasionally drops
 			-- instead of other body armours in legion
 			or titleLower == "stasis prison") then
-		t_insert(sourceList, { label = "Vestigial", sourceId = "VESTIGIAL" })
+		t_insert(sourceList, { label = ui("Vestigial"), sourceId = "VESTIGIAL" })
 	end
 	if (displayItem.rarity ~= "UNIQUE" and displayItem.rarity ~= "RELIC") and (displayItem.type == "Helmet" or displayItem.type == "Body Armour" or displayItem.type == "Gloves" or displayItem.type == "Boots") then
 		if displayItem.cleansing then
-			t_insert(sourceList, { label = "Searing Exarch", sourceId = "EXARCH" })
+			t_insert(sourceList, { label = ui("Searing Exarch"), sourceId = "EXARCH" })
 		end
 		if displayItem.tangle then
-			t_insert(sourceList, { label = "Eater of Worlds", sourceId = "EATER" })
+			t_insert(sourceList, { label = ui("Eater of Worlds"), sourceId = "EATER" })
 		end
 	end
-	t_insert(sourceList, { label = "Custom", sourceId = "CUSTOM" })
+	t_insert(sourceList, { label = ui("Custom"), sourceId = "CUSTOM" })
 	buildMods(sourceList[1].sourceId)
 	---Applies a candidate listMod to the item, mirroring the mutation addModifier()
 	---performs at click-time. Eldritch (exarch/eater) sources replace an existing
@@ -307,7 +309,7 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 		item:BuildAndParseRaw()
 		return item
 	end
-	controls.sourceLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 95, 20, 0, 16 }, "^7Source:")
+	controls.sourceLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 95, 20, 0, 16 }, ui("^7Source:"))
 	controls.source = new("DropDownControl"):DropDownControl({ "TOPLEFT", nil, "TOPLEFT" }, { 100, 20, 150, 18 }, sourceList, function(index, value)
 		if value.sourceId ~= "CUSTOM" then
 			controls.modSelectLabel.y = 70
@@ -323,7 +325,7 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 		end
 	end)
 	controls.source.enabled = #sourceList > 1
-	controls.sortLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 350, 20, 0, 16 }, "^7Sort by:")
+	controls.sortLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 350, 20, 0, 16 }, ui("^7Sort by:"))
 	controls.sortLabel.shown = function()
 		return sourceList[controls.source.selIndex].sourceId ~= "CUSTOM"
 	end
@@ -340,7 +342,7 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 			return "^7Modifier:"
 		end
 	end)
-	controls.modGroupSelect = new("DropDownControl"):DropDownControl({ "TOPLEFT", nil, "TOPLEFT" }, { 100, 45, 600, 18 }, modGroups, function(index, value)
+	controls.modGroupSelect = new("DropDownControl"):DropDownControl({ "TOPLEFT", nil, "TOPLEFT" }, { 100, 45, 600, gameText.readingSize(18) }, modGroups, function(index, value)
 		controls.modSelect.list = modList[value.modListIndex]
 		controls.modSelect:SetSel(1)
 	end)
@@ -350,29 +352,34 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 		end
 		return sourceList[controls.source.selIndex].sourceId ~= "CUSTOM"
 	end
+	controls.modGroupSelect.fitLabel = gameText.fitLabel
+	controls.modGroupSelect.localizedSearch = gameText.search
 	controls.modGroupSelect.shown = function()
 		return sourceList[controls.source.selIndex].sourceId ~= "CUSTOM"
 	end
 	controls.modGroupSelect.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
 		if mode ~= "OUT" and value then
-			for _, line in ipairs(value.mod) do
-				tooltip:AddLine(16, "^7" .. line)
+			tooltip.maxWidth = 458
+			for _, row in ipairs(gameText.modEntries(value.mod)) do
+				tooltip:AddLine(gameText.readingSize(16), "^7" .. row.text)
 			end
 			if value.uniqueTitle then
-				tooltip:AddLine(16, "^7Source: " .. colorCodes.UNIQUE .. value.uniqueTitle .. "^7")
+				tooltip:AddLine(16, ui("^7Source: ") .. colorCodes.UNIQUE .. gameText.base(value.uniqueTitle) .. "^7")
 			end
 			itemsTab:AddModComparisonTooltip(tooltip, value.mod, value.type == "vestigial")
 		end
 	end
-	controls.modSelectLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 95, 70, 0, 16 }, "^7Modifier:")
-	controls.modSelect = new("DropDownControl"):DropDownControl({ "TOPLEFT", nil, "TOPLEFT" }, { 100, 70, 600, 18 }, sourceList[controls.source.selIndex].sourceId ~= "CUSTOM" and modList[modGroups[1].modListIndex] or {})
+	controls.modSelectLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 95, 70, 0, 16 }, ui("^7Modifier:"))
+	controls.modSelect = new("DropDownControl"):DropDownControl({ "TOPLEFT", nil, "TOPLEFT" }, { 100, 70, 600, gameText.readingSize(18) }, sourceList[controls.source.selIndex].sourceId ~= "CUSTOM" and modList[modGroups[1].modListIndex] or {})
 	local modSelectHidden = {
 		CUSTOM = true,
 		-- vestigial implicits aren't grouped together, and the type selector
 		-- will act as the mod selector
 		VESTIGIAL = true
 	}
+	controls.modSelect.fitLabel = gameText.fitLabel
+	controls.modSelect.localizedSearch = gameText.search
 	controls.modSelect.shown = function()
 		return not modSelectHidden[sourceList[controls.source.selIndex].sourceId]
 	end
@@ -380,11 +387,12 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 	controls.modSelect.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
 		if mode ~= "OUT" and value then
-			for _, line in ipairs(value.mod) do
-				tooltip:AddLine(16, "^7" .. line)
+			tooltip.maxWidth = 458
+			for _, row in ipairs(gameText.modEntries(value.mod)) do
+				tooltip:AddLine(gameText.readingSize(16), "^7" .. row.text)
 			end
 			if value.uniqueTitle then
-				tooltip:AddLine(16, "^7Source: " .. colorCodes.UNIQUE .. value.uniqueTitle .. "^7")
+				tooltip:AddLine(16, ui("^7Source: ") .. colorCodes.UNIQUE .. gameText.base(value.uniqueTitle) .. "^7")
 			end
 			itemsTab:AddModComparisonTooltip(tooltip, value.mod)
 		end
@@ -393,7 +401,7 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 	controls.custom.shown = function()
 		return sourceList[controls.source.selIndex].sourceId == "CUSTOM"
 	end
-	controls.save = new("ButtonControl"):ButtonControl({ "BOTTOMRIGHT", nil, "BOTTOM" }, { -4, -8, 80, 20 }, "Add", function()
+	controls.save = new("ButtonControl"):ButtonControl({ "BOTTOMRIGHT", nil, "BOTTOM" }, { -4, -8, 80, 20 }, ui("Add"), function()
 		itemsTab:SetDisplayItem(addModifier())
 		main:ClosePopup()
 	end)
@@ -401,14 +409,14 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 		tooltip:Clear()
 		itemsTab:AddItemTooltip(tooltip, addModifier())
 	end
-	controls.close = new("ButtonControl"):ButtonControl({ "BOTTOMLEFT", nil, "BOTTOM" }, { 4, -8, 80, 20 }, "Cancel", function()
+	controls.close = new("ButtonControl"):ButtonControl({ "BOTTOMLEFT", nil, "BOTTOM" }, { 4, -8, 80, 20 }, ui("Cancel"), function()
 		main:ClosePopup()
 	end)
 	local popupHeight = 130
 	if not controls.modSelect.shown() then
 		popupHeight = popupHeight - 20
 	end
-	main:OpenPopup(710, popupHeight, "Add Implicit to Item", controls, "save", sourceList[controls.source.selIndex].sourceId == "CUSTOM" and "custom")
+	main:OpenPopup(710, popupHeight, ui("Add Implicit to Item"), controls, "save", sourceList[controls.source.selIndex].sourceId == "CUSTOM" and "custom")
 end
 
 return M

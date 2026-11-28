@@ -3,6 +3,7 @@
 -- Module: Import Tab
 -- Import/Export tab for the current build.
 --
+local ui = require("Modules.Localization").ui
 local ipairs = ipairs
 local t_insert = table.insert
 local t_remove = table.remove
@@ -46,12 +47,12 @@ local function addOAuthControls(self)
 	end
 	local function charImportStatus()
 		if not self.isAuthorized() and not self.oauthTimer then
-			return colorCodes.WARNING .. "Not authenticated"
+			return colorCodes.WARNING .. ui("Not authenticated")
 		elseif not self.isAuthorized() and self.oauthTimer then
 			local timeLeft = m_max(0, (self.oauthTimer + 60) - os.time())
 			if timeLeft < 1 then
 				self.oauthTimer = nil
-				return colorCodes.WARNING .. "Not authenticated"
+				return colorCodes.WARNING .. ui("Not authenticated")
 			end
 			return string.format("Logging in... (%d) - URL copied to clipboard", timeLeft) .. (self.oauthErrCode or "")
 			-- user is spam changing realms and is rate limited
@@ -59,13 +60,13 @@ local function addOAuthControls(self)
 			local timeLeft = m_max(0, self.rateLimitEndTime - os.time())
 			if timeLeft < 0.5 then
 				self.rateLimitEndTime = nil
-				return "Authenticated"
+				return ui("Authenticated")
 			end
 			return colorCodes.WARNING .. string.format("You're doing that too fast. Please wait (%d)", timeLeft)
 		elseif self.isAuthorized() and self.oauthLoading then
-			return fetchButtonEnabled() and "Fetching..." or "Importing..."
+			return fetchButtonEnabled() and ui("Fetching...") or ui("Importing...")
 		elseif self.isAuthorized() then
-			return "Authenticated"
+			return ui("Authenticated")
 		end
 		return ""
 	end
@@ -82,7 +83,7 @@ local function addOAuthControls(self)
 		end)
 
 	self.controls.logoutApiButton = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.charImportStatusLabel, "TOPRIGHT" },
-		{ labelSpacing, 0, 170, 16 }, "^7Logout from Path of Exile API", function()
+		{ labelSpacing, 0, 170, 16 }, ui("^7Logout from Path of Exile API"), function()
 			main.api:ResetDetails()
 			main:SaveSettings()
 		end)
@@ -162,7 +163,7 @@ local function addOAuthControls(self)
 	end
 
 	self.controls.authenticateButton = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.characterImportAnchor, "TOPLEFT" },
-		{ 0, 0, 200, 16 }, "^7Authorize with Path of Exile", function()
+		{ 0, 0, 200, 16 }, ui("^7Authorize with Path of Exile"), function()
 			main.api:FetchAuthToken(function(errCode)
 				if errCode then
 					self.oauthErrCode = errCode
@@ -184,7 +185,7 @@ local function addOAuthControls(self)
 
 	-- Stage: select realm, league, character, and import data
 	self.controls.charSelectHeader = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.sectionOauthCharImport, "TOPLEFT" },
-		{ labelSpacing, 40, 200, 16 }, "^7Choose character to import data from:")
+		{ labelSpacing, 40, 200, 16 }, ui("^7Choose character to import data from:"))
 	self.controls.charSelectHeader.shown = function()
 		return self.usingOauth and self.isAuthorized()
 	end
@@ -207,7 +208,7 @@ local function addOAuthControls(self)
 		if realm and self.characterList[realm.realmCode] then
 			return "Fetched"
 		end
-		return "Fetch Characters"
+		return ui("Fetch Characters")
 	end
 	self.controls.accountRealmFetchButton = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.accountRealm, "RIGHT" },
 		{ labelSpacing, 0, 130, 20 }, fetchTextFunc, fetchCharacters)
@@ -225,7 +226,7 @@ local function addOAuthControls(self)
 	end
 
 	self.controls.charSelectLeagueLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.accountRealm, "BOTTOMLEFT" },
-		{ 0, rowSpacing, 0, 14 }, "^7League:")
+		{ 0, rowSpacing, 0, 14 }, ui("^7League:"))
 	self.controls.charSelectLeague = new("DropDownControl"):DropDownControl({ "LEFT", self.controls.charSelectLeagueLabel, "RIGHT" },
 		{ labelSpacing, 0, 150, 18 }, nil, onLeagueChange)
 	-- character select
@@ -245,9 +246,9 @@ local function addOAuthControls(self)
 		self.lastCharacterHash = common.sha1(charName)
 	end
 	self.controls.charImportHeader = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.charSelect, "BOTTOMLEFT" },
-		{ 0, rowSpacing, 200, 16 }, "^7Import:")
+		{ 0, rowSpacing, 200, 16 }, ui("^7Import:"))
 	self.controls.charImportTree = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.charImportHeader, "RIGHT" },
-		{ labelSpacing, 0, 170, 20 }, "Passive Tree and Jewels", function()
+		{ labelSpacing, 0, 170, 20 }, ui("Passive Tree and Jewels"), function()
 			local realm = self.controls.accountRealm:GetSelValue()
 			local league = self.controls.charSelectLeague:GetSelValue()
 			local selectedName = self.controls.charSelect:GetSelValue().label
@@ -268,8 +269,8 @@ local function addOAuthControls(self)
 				self.oauthLoading = false
 			end
 			if self.build.spec:CountAllocNodes() > 0 then
-				main:OpenConfirmPopup("Character Import", "Importing the passive tree will overwrite your current tree.",
-					"Import", function()
+				main:OpenConfirmPopup(ui("Character Import"), ui("Importing the passive tree will overwrite your current tree."),
+					ui("Import"), function()
 						self.oauthLoading = true
 						main.api:DownloadCharacter(realm.realmCode, selectedName, importHandler)
 					end)
@@ -282,9 +283,9 @@ local function addOAuthControls(self)
 		return self.usingOauth and self.isAuthorized() and self.controls.charSelect:GetSelValue()
 	end
 	self.controls.charImportTreeClearJewels = new("CheckBoxControl"):CheckBoxControl({ "LEFT", self.controls.charImportTree, "RIGHT" },
-		{ 90, 0, 18 }, "Delete jewels:", nil, "Delete all equipped jewels when importing.", true)
+		{ 90, 0, 18 }, ui("Delete jewels:"), nil, ui("Delete all equipped jewels when importing."), true)
 	self.controls.charImportItems = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.charImportTree, "BOTTOMLEFT" },
-		{ 0, rowSpacing, 110, 20 }, "Items and Skills", function()
+		{ 0, rowSpacing, 110, 20 }, ui("Items and Skills"), function()
 			local realm = self.controls.accountRealm:GetSelValue()
 			local league = self.controls.charSelectLeague:GetSelValue()
 			local selectedName = self.controls.charSelect:GetSelValue().label
@@ -313,9 +314,9 @@ local function addOAuthControls(self)
 		return self.usingOauth and self.isAuthorized() and self.controls.charSelect:GetSelValue()
 	end
 	self.controls.charImportItemsClearSkills = new("CheckBoxControl"):CheckBoxControl({ "LEFT", self.controls.charImportItems, "RIGHT" },
-		{ 85, 0, 18 }, "Delete skills:", nil, "Delete all existing skills when importing.", true)
+		{ 85, 0, 18 }, ui("Delete skills:"), nil, ui("Delete all existing skills when importing."), true)
 	self.controls.charImportItemsClearItems = new("CheckBoxControl"):CheckBoxControl({ "LEFT", self.controls.charImportItems, "RIGHT" },
-		{ 220, 0, 18 }, "Delete equipment:", nil, "Delete all equipped items when importing.", true)
+		{ 220, 0, 18 }, ui("Delete equipment:"), nil, ui("Delete all equipped items when importing."), true)
 	self.controls.charImportItemsIgnoreWeaponSwap = new("CheckBoxControl"):CheckBoxControl({ "LEFT", self.controls.charImportItems,
 		"RIGHT" }, { 380, 0, 18 }, "Ignore weapon swap:", nil, "Ignore items and skills in weapon swap.", false)
 end
@@ -329,7 +330,7 @@ local function addAccountNameControls(self)
 
 	-- Stage: input account name
 	self.controls.siteAccountNameHeader = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.sectionCharSiteImport, "TOPLEFT" },
-		{ 6, 40, 250, 16 }, "^7To start importing a character, enter the character's account name:")
+		{ 6, 40, 250, 16 }, ui("^7To start importing a character, enter the character's account name:"))
 	self.controls.siteAccountNameHeader.shown = function()
 		return self.charImportMode == "GETACCOUNTNAME"
 	end
@@ -361,7 +362,7 @@ local function addAccountNameControls(self)
 		end)
 	end -- don't load the list many times
 	self.controls.siteAccountNameGo = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.siteAccountName, "RIGHT" }, { 8, 0, 60, 20 },
-		"Start", function()
+		ui("Start"), function()
 			local realm = self.controls.siteAccountRealm:GetSelValue()
 			self:DownloadSiteCharacterList(realm)
 		end)
@@ -394,26 +395,26 @@ local function addAccountNameControls(self)
 
 	self.controls.siteRemoveAccount.tooltipFunc = function(tooltip)
 		tooltip:Clear()
-		tooltip:AddLine(16, "^7Removes account from the dropdown list")
+		tooltip:AddLine(16, ui("^7Removes account from the dropdown list"))
 	end
 
-	self.controls.siteAccountNameMissingDiscriminator = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.siteAccountName, "BOTTOMLEFT" }, { 0, 8, 0, 16 }, "^1Missing discriminator e.g. #1234")
+	self.controls.siteAccountNameMissingDiscriminator = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.siteAccountName, "BOTTOMLEFT" }, { 0, 8, 0, 16 }, ui("^1Missing discriminator e.g. #1234"))
 	self.controls.siteAccountNameMissingDiscriminator.shown = function()
 		return not self.controls.siteAccountName.buf:match("[#%-]%d%d%d%d$") and self.controls.siteAccountName.buf ~= ""
 	end
 
 	self.controls.siteAccountNameUnicode = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.siteAccountRealm, "BOTTOMLEFT" },
 		{ 0, 34, 0, 14 },
-		"^7Note: if the account name contains non-ASCII characters it must be pasted into the textbox,\nnot typed manually.")
+		ui("^7Note: if the account name contains non-ASCII characters it must be pasted into the textbox,\nnot typed manually."))
 
 	-- Stage: select character and import data
 	self.controls.siteCharSelectHeader = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.sectionCharSiteImport, "TOPLEFT" },
-		{ 6, 40, 200, 16 }, "^7Choose character to import data from:")
+		{ 6, 40, 200, 16 }, ui("^7Choose character to import data from:"))
 	self.controls.siteCharSelectHeader.shown = function()
 		return self.charImportMode == "SELECTCHAR" or self.charImportMode == "IMPORTING"
 	end
 	self.controls.siteCharSelectLeagueLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.siteCharSelectHeader, "BOTTOMLEFT" },
-		{ 0, 6, 0, 14 }, "^7League:")
+		{ 0, 6, 0, 14 }, ui("^7League:"))
 	self.controls.siteCharSelectLeague = new("DropDownControl"):DropDownControl({ "LEFT", self.controls.siteCharSelectLeagueLabel, "RIGHT" },
 		{ 4, 0, 150, 18 }, nil, function(index, value)
 			local realm = self.controls.siteAccountRealm:GetSelValue()
@@ -425,13 +426,13 @@ local function addAccountNameControls(self)
 		return self.charImportMode == "SELECTCHAR"
 	end
 	self.controls.siteCharImportHeader = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.siteCharSelect, "BOTTOMLEFT" },
-		{ 0, 16, 200, 16 }, "^7Import:")
+		{ 0, 16, 200, 16 }, ui("^7Import:"))
 	self.controls.siteCharImportTree = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.siteCharImportHeader, "RIGHT" },
-		{ 8, 0, 170, 20 }, "Passive Tree and Jewels", function()
+		{ 8, 0, 170, 20 }, ui("Passive Tree and Jewels"), function()
 			local realm = self.controls.siteAccountRealm:GetSelValue()
 			if self.build.spec:CountAllocNodes() > 0 then
-				main:OpenConfirmPopup("Character Import", "Importing the passive tree will overwrite your current tree.",
-					"Import", function()
+				main:OpenConfirmPopup(ui("Character Import"), ui("Importing the passive tree will overwrite your current tree."),
+					ui("Import"), function()
 						self:DownloadPassiveTree(realm)
 					end)
 			else
@@ -443,9 +444,9 @@ local function addAccountNameControls(self)
 		return self.charImportMode == "SELECTCHAR"
 	end
 	self.controls.siteCharImportTreeClearJewels = new("CheckBoxControl"):CheckBoxControl({ "LEFT", self.controls.siteCharImportTree, "RIGHT" },
-		{ 90, 0, 18 }, "Delete jewels:", nil, "Delete all equipped jewels when importing.", true)
+		{ 90, 0, 18 }, ui("Delete jewels:"), nil, ui("Delete all equipped jewels when importing."), true)
 	self.controls.siteCharImportItems = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.siteCharImportTree, "LEFT" },
-		{ 0, 36, 110, 20 }, "Items and Skills", function()
+		{ 0, 36, 110, 20 }, ui("Items and Skills"), function()
 			local realm = self.controls.siteAccountRealm:GetSelValue()
 			self:DownloadItems(realm)
 			self:SetPredefinedBuildName()
@@ -454,9 +455,9 @@ local function addAccountNameControls(self)
 		return self.charImportMode == "SELECTCHAR"
 	end
 	self.controls.siteCharImportItemsClearSkills = new("CheckBoxControl"):CheckBoxControl({ "LEFT", self.controls.siteCharImportItems, "RIGHT" },
-		{ 85, 0, 18 }, "Delete skills:", nil, "Delete all existing skills when importing.", true)
+		{ 85, 0, 18 }, ui("Delete skills:"), nil, ui("Delete all existing skills when importing."), true)
 	self.controls.siteCharImportItemsClearItems = new("CheckBoxControl"):CheckBoxControl({ "LEFT", self.controls.siteCharImportItems, "RIGHT" },
-		{ 220, 0, 18 }, "Delete equipment:", nil, "Delete all equipped items when importing.", true)
+		{ 220, 0, 18 }, ui("Delete equipment:"), nil, ui("Delete all equipped items when importing."), true)
 	self.controls.siteCharImportItemsIgnoreWeaponSwap = new("CheckBoxControl"):CheckBoxControl({ "LEFT", self.controls.siteCharImportItems,
 		"RIGHT" }, { 380, 0, 18 }, "Ignore weapon swap:", nil, "Ignore items and skills in weapon swap.", false)
 	self.controls.siteCharBanditNote = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.siteCharImportHeader, "BOTTOMLEFT" },
@@ -464,7 +465,7 @@ local function addAccountNameControls(self)
 		"^7Tip: After you finish importing a character, make sure you update the bandit choice,\nas it can only be imported by logging in above.")
 
 	self.controls.siteCharClose = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.siteCharImportHeader, "BOTTOMLEFT" },
-		{ 0, 90, 60, 20 }, "Close", function()
+		{ 0, 90, 60, 20 }, ui("Close"), function()
 		self.charImportMode = "GETACCOUNTNAME"
 		self.charImportStatus = "Idle"
 	end)
@@ -486,25 +487,25 @@ function ImportTabClass:ImportTab(build)
 
 
 	self.controls.sectionOauthCharImport = new("SectionControl"):SectionControl({ "TOPLEFT", self, "TOPLEFT" }, { 10, 18, 650, 200 },
-		"Import From Your Account")
+		ui("Import From Your Account"))
 
 	addOAuthControls(self)
 
 	self.controls.sectionCharSiteImport = new("SectionControl"):SectionControl({ "TOPLEFT", self.controls.sectionOauthCharImport, "BOTTOMLEFT" },
 		{ 0, 18, 650, 250 },
-		"Import By Account Name")
+		ui("Import By Account Name"))
 	addAccountNameControls(self)
 
 
 	-- Build import/export
 	self.controls.sectionBuild = new("SectionControl"):SectionControl({ "TOPLEFT", self.controls.sectionCharSiteImport, "BOTTOMLEFT", true },
-		{ 0, 18, 650, 182 }, "Build Sharing")
+		{ 0, 18, 650, 182 }, ui("Build Sharing"))
 	self.controls.generateCodeLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.sectionBuild, "TOPLEFT" },
-		{ 6, 14, 0, 16 }, "^7Generate a code to share this build with other Path of Building users:")
-	self.controls.generateCode = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.generateCodeLabel, "RIGHT" }, { 4, 0, 80, 20 }, "Generate", function()
+		{ 6, 14, 0, 16 }, ui("^7Generate a code to share this build with other Path of Building users:"))
+	self.controls.generateCode = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.generateCodeLabel, "RIGHT" }, { 4, 0, 80, 20 }, ui("Generate"), function()
 		self.controls.generateCodeOut:SetText(common.base64.encode(Deflate(self.build:SaveDB("code"))):gsub("+","-"):gsub("/","_"))
 	end)
-	self.controls.enablePartyExportBuffs = new("CheckBoxControl"):CheckBoxControl({"LEFT",self.controls.generateCode,"RIGHT"}, {100, 0, 18}, "Export Support", function(state)
+	self.controls.enablePartyExportBuffs = new("CheckBoxControl"):CheckBoxControl({"LEFT",self.controls.generateCode,"RIGHT"}, {100, 0, 18}, ui("Export Support"), function(state)
 		self.build.partyTab.enableExportBuffs = state
 		self.build.buildFlag = true
 	end, "This is for party play, to export support character, it enables the exporting of auras, curses and modifiers to the enemy", false)
@@ -512,7 +513,7 @@ function ImportTabClass:ImportTab(build)
 	self.controls.generateCodeOut.enabled = function()
 		return #self.controls.generateCodeOut.buf > 0
 	end
-	self.controls.generateCodeCopy = new("ButtonControl"):ButtonControl({"LEFT",self.controls.generateCodeOut,"RIGHT"}, {8, 0, 60, 20}, "Copy", function()
+	self.controls.generateCodeCopy = new("ButtonControl"):ButtonControl({"LEFT",self.controls.generateCodeOut,"RIGHT"}, {8, 0, 60, 20}, ui("Copy"), function()
 		Copy(self.controls.generateCodeOut.buf)
 		self.controls.generateCodeOut:SetText("")
 	end)
@@ -537,7 +538,7 @@ function ImportTabClass:ImportTab(build)
 		self.exportWebsiteSelected = selectedWebsite.id
 	end)
 	self.controls.exportFrom:SelByValue(self.exportWebsiteSelected or main.lastExportWebsite or "Pastebin", "id")
-	self.controls.generateCodeByLink = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.exportFrom, "RIGHT" }, { 8, 0, 100, 20 }, "Share", function()
+	self.controls.generateCodeByLink = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.exportFrom, "RIGHT" }, { 8, 0, 100, 20 }, ui("Share"), function()
 		local exportWebsite = exportWebsitesList[self.controls.exportFrom.selIndex]
 		local subScriptId = buildSites.UploadBuild(self.controls.generateCodeOut.buf, exportWebsite)
 		if subScriptId then
@@ -569,8 +570,8 @@ function ImportTabClass:ImportTab(build)
 		end
 		return #self.controls.generateCodeOut.buf > 0
 	end
-	self.controls.generateCodeNote = new("LabelControl"):LabelControl({"TOPLEFT",self.controls.generateCodeOut,"BOTTOMLEFT"}, {0, 4, 0, 14}, "^7Note: this code can be very long; you can use 'Share' to shrink it.")
-	self.controls.importCodeHeader = new("LabelControl"):LabelControl({"TOPLEFT",self.controls.generateCodeNote,"BOTTOMLEFT"}, {0, 26, 0, 16}, "^7To import a build, enter URL or code here:")
+	self.controls.generateCodeNote = new("LabelControl"):LabelControl({"TOPLEFT",self.controls.generateCodeOut,"BOTTOMLEFT"}, {0, 4, 0, 14}, ui("^7Note: this code can be very long; you can use 'Share' to shrink it."))
+	self.controls.importCodeHeader = new("LabelControl"):LabelControl({"TOPLEFT",self.controls.generateCodeNote,"BOTTOMLEFT"}, {0, 26, 0, 16}, ui("^7To import a build, enter URL or code here:"))
 
 	local importCodeHandle = function (buf)
 		self.importCodeSite = nil
@@ -587,7 +588,7 @@ function ImportTabClass:ImportTab(build)
 			self.controls.importCodeMode.selIndex = 2
 		end
 
-		self.importCodeDetail = colorCodes.NEGATIVE.."Invalid input"
+		self.importCodeDetail = colorCodes.NEGATIVE..ui("Invalid input")
 		local urlText = buf:gsub("^[%s?]+", ""):gsub("[%s?]+$", "") -- Quick Trim
 		if urlText:match("youtube%.com/redirect%?") or urlText:match("google%.com/url%?") then
 			local nested_url = urlText:gsub(".*[?&]q=([^&]+).*", "%1")
@@ -624,7 +625,7 @@ function ImportTabClass:ImportTab(build)
 				return
 			end
 			self.importCodeJson = jsonData
-			self.importCodeDetail = colorCodes.POSITIVE.."JSON is valid"
+			self.importCodeDetail = colorCodes.POSITIVE..ui("JSON is valid")
 			self.importCodeValid = true
 			return
 		end
@@ -637,7 +638,7 @@ function ImportTabClass:ImportTab(build)
 			Copy(xmlText)
 		end
 		self.importCodeValid = true
-		self.importCodeDetail = colorCodes.POSITIVE.."Code is valid"
+		self.importCodeDetail = colorCodes.POSITIVE..ui("Code is valid")
 		self.importCodeXML = xmlText
 	end
 
@@ -647,7 +648,7 @@ function ImportTabClass:ImportTab(build)
 		end
 
 		if self.controls.importCodeMode.selIndex == 1 then
-			main:OpenConfirmPopup("Build Import", colorCodes.WARNING.."Warning:^7 Importing to the current build will erase ALL existing data for this build.", "Import", function()
+			main:OpenConfirmPopup(ui("Build Import"), colorCodes.WARNING..ui("Warning:^7 Importing to the current build will erase ALL existing data for this build."), ui("Import"), function()
 				self.build:Shutdown()
 				self.build:Init(self.build.dbFileName, self.build.buildName, self.importCodeXML, false, self.importCodeSite and self.controls.importCodeIn.buf or nil)
 				self.build.viewMode = "TREE"
@@ -658,7 +659,7 @@ function ImportTabClass:ImportTab(build)
 				if self.build.compareTab:ImportBuild(self.importCodeXML, "Imported comparison") then
 					self.build.viewMode = "COMPARE"
 				else
-					main:OpenMessagePopup("Import Error", "Failed to import build for comparison.")
+					main:OpenMessagePopup(ui("Import Error"), ui("Failed to import build for comparison."))
 				end
 			end
 		else
@@ -678,11 +679,11 @@ function ImportTabClass:ImportTab(build)
 	self.controls.importCodeState.label = function()
 		return self.importCodeDetail or ""
 	end
-	self.controls.importCodeMode = new("DropDownControl"):DropDownControl({"TOPLEFT",self.controls.importCodeIn,"BOTTOMLEFT"}, {0, 4, 200, 20}, { "Import to this build", "Import to a new build", "Import as comparison" })
+	self.controls.importCodeMode = new("DropDownControl"):DropDownControl({"TOPLEFT",self.controls.importCodeIn,"BOTTOMLEFT"}, {0, 4, 200, 20}, { ui("Import to this build"), ui("Import to a new build"), ui("Import as comparison") })
 	self.controls.importCodeMode.enabled = function()
 		return (self.build.dbFileName or self.controls.importCodeMode.selIndex == 3) and self.importCodeValid
 	end
-	self.controls.importCodeGo = new("ButtonControl"):ButtonControl({"LEFT",self.controls.importCodeMode,"RIGHT"}, {8, 0, 160, 20}, "Import", function()
+	self.controls.importCodeGo = new("ButtonControl"):ButtonControl({"LEFT",self.controls.importCodeMode,"RIGHT"}, {8, 0, 160, 20}, ui("Import"), function()
 		if self.importCodeSite and not self.importCodeXML then
 			self.importCodeFetching = true
 			local selectedWebsite = buildSites.websiteList[self.importCodeSite]
@@ -708,7 +709,7 @@ function ImportTabClass:ImportTab(build)
 		importSelectedBuild()
 	end)
 	self.controls.importCodeGo.label = function ()
-		return self.importCodeFetching and "Retrieving paste.." or "Import"
+		return self.importCodeFetching and ui("Retrieving paste..") or ui("Import")
 	end
 	self.controls.importCodeGo.enabled = function()
 		return self.importCodeValid and not self.importCodeFetching

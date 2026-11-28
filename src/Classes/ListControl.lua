@@ -230,8 +230,12 @@ function ListClass:Draw(viewPort, noTooltip)
 			local textX = (icon or self.reserveIconSpace) and 18 or 0
 			local textWidth = DrawStringWidth(textHeight, colFont, text)
 			if textWidth > colWidth - textX - 2 then
-				local clipIndex = DrawStringCursorIndex(textHeight, colFont, text, colWidth - textX - clipWidth - 2, 0)
-				text = text:sub(1, clipIndex - 1) .. "..."
+				if self.fitLabel then
+					text = self.fitLabel(text, textHeight, colWidth - textX - 2)
+				else
+					local clipIndex = DrawStringCursorIndex(textHeight, colFont, text, colWidth - textX - clipWidth - 2, 0)
+					text = text:sub(1, clipIndex - 1) .. "..."
+				end
 				textWidth = DrawStringWidth(textHeight, colFont, text)
 			end
 			if not scrollBarV.dragging and (not self.selDragActive or (self.CanDragToValue and self:CanDragToValue(index, value, self.otherDragSource))) then

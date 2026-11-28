@@ -4,6 +4,7 @@
 -- Manages toast notifications
 --
 
+local ui = require("Modules.Localization").ui
 local t_insert = table.insert
 local t_remove = table.remove
 
@@ -173,7 +174,7 @@ function ToastNotification:Render()
 			toast.start = GetTime()
 			toast.dismissButton = new("ButtonControl"):ButtonControl({ "BOTTOMLEFT", anchorMain, "BOTTOMLEFT" },
 				{ 4, 0, 80, 20 },
-				"Dismiss",
+				ui("Dismiss"),
 				function()
 					dismissedIds[toast.id] = true
 					toast.mode = "HIDING"

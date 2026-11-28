@@ -1,8 +1,10 @@
+local ui = require("Modules.Localization").ui
 -- Path of Building
 --
 -- Module: Gem Tooltip
 -- Shared renderer for gem-style tooltips.
 
+local gameText = require("Modules.Localization")
 local m_max = math.max
 
 ---@class GemTooltip
@@ -37,7 +39,7 @@ local function addCommonGemInfo(tooltip, build, gemInstance, grantedEffect, addL
 		local supportLevels = displayInstance.supportLevel or 0
 		local maxLevel = gemInstance.level >= (gemInstance.gemData.naturalMaxLevel or math.huge) and " (Max)" or ""
 		if itemLevels ~= 0 or globalLevels ~= 0 or supportLevels ~= 0 then
-			tooltip:AddLine(fontSizeBig, "^x7F7F7FLevel: " .. colorCodes.MAGIC .. displayInstance.level, "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, ui("^x7F7F7FLevel: ") .. colorCodes.MAGIC .. displayInstance.level, "FONTIN SC")
 			tooltip:AddLine(fontSizeBig, string.format("^7%d Levels from Gem%s", gemInstance.level, maxLevel), "FONTIN SC")
 			for _, source in ipairs({ { itemLevels, "Item" }, { globalLevels, "Global Modifiers" }, { supportLevels, "Supports" } }) do
 				if source[1] ~= 0 then
@@ -173,7 +175,7 @@ local function addCommonGemInfo(tooltip, build, gemInstance, grantedEffect, addL
 		build:AddRequirementsToTooltip(tooltip, reqLevel, reqStr, reqDex, reqInt)
 	end
 	if grantedEffect.description then
-		tooltip:AddLine(fontSizeBig, colorCodes.GEM .. grantedEffect.description, "FONTIN SC")
+		tooltip:AddLine(fontSizeBig, colorCodes.GEM .. gameText.description(grantedEffect.description), "FONTIN SC")
 	end
 	if build.data.describeStats then
 		tooltip:AddSeparator(10)
@@ -197,7 +199,7 @@ local function addCommonGemInfo(tooltip, build, gemInstance, grantedEffect, addL
 					end
 					line = line .. " ^2" .. devText
 				end
-				tooltip:AddLine(fontSizeBig, colorCodes.MAGIC .. line, "FONTIN SC")
+				tooltip:AddLine(fontSizeBig, colorCodes.MAGIC .. gameText.stat(line), "FONTIN SC")
 			else
 				if launch.devModeAlt then
 					line = line .. " ^1" .. lineMap[line]
@@ -232,18 +234,18 @@ function GemTooltip.AddGemTooltip(tooltip, build, gemInstance, options)
 	if secondary and (not secondary.support or gemInstance.gemData.secondaryEffectName) then
 		local grantedEffect = gemInstance.gemData.VaalGem and secondary or primary
 		local grantedEffectSecondary = gemInstance.gemData.VaalGem and primary or secondary
-		tooltip:AddLine(fontSizeTitle, colorCodes.GEM .. grantedEffect.name, "FONTIN SC")
+		tooltip:AddLine(fontSizeTitle, colorCodes.GEM .. gameText.gem(grantedEffect.name), "FONTIN SC")
 		tooltip:AddSeparator(10)
 		tooltip:AddLine(fontSizeBig, "^x7F7F7F" .. gemInstance.gemData.tagString, "FONTIN SC")
 		addCommonGemInfo(tooltip, build, gemInstance, grantedEffect, true, not skipRequirements)
 		tooltip:AddSeparator(10)
 		tooltip:AddLine(fontSizeTitle,
-			colorCodes.GEM .. (gemInstance.gemData.secondaryEffectName or grantedEffectSecondary.name), "FONTIN SC")
+			colorCodes.GEM .. gameText.gem(gemInstance.gemData.secondaryEffectName or grantedEffectSecondary.name), "FONTIN SC")
 		tooltip:AddSeparator(10)
 		addCommonGemInfo(tooltip, build, gemInstance, grantedEffectSecondary)
 	else
 		local grantedEffect = gemInstance.gemData.grantedEffect
-		tooltip:AddLine(fontSizeTitle, colorCodes.GEM .. grantedEffect.name, "FONTIN SC")
+		tooltip:AddLine(fontSizeTitle, colorCodes.GEM .. gameText.gem(grantedEffect.name), "FONTIN SC")
 		tooltip:AddSeparator(10)
 		if grantedEffect.legacy then
 			tooltip:AddLine(fontSizeTitle, colorCodes.WARNING .. "Legacy Gem", "FONTIN SC")

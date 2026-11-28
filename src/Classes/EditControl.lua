@@ -47,7 +47,7 @@ function EditClass:EditControl(anchor, rect, init, prompt, filter, limit, change
 	self:TooltipHost()
 	self:SetText(init or "")
 	self.prompt = prompt
-	self.filter = filter or (main.unicode and "%c" or "^%w%p ")
+	self.filter = filter or "%c"
 	self.filterPattern = "["..self.filter.."]"
 	self.limit = limit
 	self.changeFunc = changeFunc
@@ -536,7 +536,7 @@ function EditClass:OnKeyDown(key, doubleClick)
 			if self.pasteFilter then
 				text = self.pasteFilter(text)
 			end
-			text = text:gsub("[\128-\255]","?")
+			text = utf8.clean(text, "?")
 			if self.sel and self.sel ~= self.caret then
 				self:ReplaceSel(text)
 			else
@@ -624,6 +624,9 @@ function EditClass:OnKeyDown(key, doubleClick)
 					end
 				end
 			end
+			while self.caret - len > 1 and self.buf:byte(self.caret - len) >= 128 and self.buf:byte(self.caret - len) < 192 do
+				len = len + 1
+			end
 			self.buf = self.buf:sub(1, self.caret - 1 - len) .. self.buf:sub(self.caret)
 			self.caret = self.caret - len
 			self.sel = nil
@@ -648,6 +651,9 @@ function EditClass:OnKeyDown(key, doubleClick)
 						len = len + 1
 					end
 				end
+			end
+			while self.caret + len <= #self.buf and self.buf:byte(self.caret + len) >= 128 and self.buf:byte(self.caret + len) < 192 do
+				len = len + 1
 			end
 			self.buf = self.buf:sub(1, self.caret - 1) .. self.buf:sub(self.caret + len)
 			self.sel = nil

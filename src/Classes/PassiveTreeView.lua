@@ -4,6 +4,8 @@
 -- Passive skill tree viewer.
 -- Draws the passive skill tree, and also maintains the current view settings (zoom level, position, etc)
 --
+local ui = require("Modules.Localization").ui
+local gameText = require("Modules.Localization")
 local pairs = pairs
 local ipairs = ipairs
 local t_insert = table.insert
@@ -488,7 +490,7 @@ function PassiveTreeViewClass:Draw(build, viewPort, inputEvents)
 										build.buildFlag = true
 									else
 										-- Tree has points but isn't connected to target class
-										main:OpenConfirmPopup("Class Change", "Changing class to "..targetBaseClass.name.." will reset your passive tree.\nThis can be avoided by connecting one of the "..targetBaseClass.name.." starting nodes to your tree.", "Continue", function()
+										main:OpenConfirmPopup(ui("Class Change"), "Changing class to "..targetBaseClass.name.." will reset your passive tree.\nThis can be avoided by connecting one of the "..targetBaseClass.name.." starting nodes to your tree.", "Continue", function()
 											spec:SelectClass(targetBaseClassId)
 											spec:SelectAscendClass(targetAscendClassId)
 											allocateClickedAscendancy()
@@ -1378,7 +1380,7 @@ function PassiveTreeViewClass:DoesNodeMatchSearchParams(node)
 	end
 
 	-- Check node name
-	err, needMatches = PCall(search, node.dn:lower(), needMatches)
+	err, needMatches = PCall(search, (node.dn .. " " .. gameText.passive(node.dn)):lower(), needMatches)
 	if err then return false end
 	if #needMatches == 0 then
 		return true
@@ -1387,7 +1389,7 @@ function PassiveTreeViewClass:DoesNodeMatchSearchParams(node)
 	-- Check node description
 	for index, line in ipairs(node.sd) do
 		-- Check display text first
-		err, needMatches = PCall(search, line:lower(), needMatches)
+		err, needMatches = PCall(search, (line .. " " .. gameText.stat(line)):lower(), needMatches)
 		if err then return false end
 		if #needMatches == 0 then
 			return true
@@ -1442,9 +1444,9 @@ function PassiveTreeViewClass:AddNodeName(tooltip, node, build)
 	else
 		tooltip.tooltipHeader = tooltipMap[node.type] or "UNKNOWN"
 	end
-	local nodeName = node.dn
+	local nodeName = gameText.passive(node.dn)
 	if main.showFlavourText then
-		nodeName = "^xF8E6CA" .. node.dn
+		nodeName = "^xF8E6CA" .. gameText.passive(node.dn)
 	end
 	tooltip.center = true
 	tooltip:AddLine(24, nodeName..(launch.devModeAlt and " ["..node.id.."]" or ""), "FONTIN")
@@ -1530,9 +1532,9 @@ function PassiveTreeViewClass:AddNodeTooltip(tooltip, node, build, returnEarly)
 		end
 		tooltip:AddSeparator(14)
 		if socket:IsEnabled() then
-			tooltip:AddLine(14, colorCodes.TIP.."Tip: Right click this socket to go to the items page and choose the jewel for this socket.")
+			tooltip:AddLine(14, colorCodes.TIP..ui("Tip: Right click this socket to go to the items page and choose the jewel for this socket."))
 		end
-		tooltip:AddLine(14, colorCodes.TIP.."Tip: Hold Shift or Ctrl to hide this tooltip.")
+		tooltip:AddLine(14, colorCodes.TIP..ui("Tip: Hold Shift or Ctrl to hide this tooltip."))
 		return
 	end
 
@@ -1540,7 +1542,7 @@ function PassiveTreeViewClass:AddNodeTooltip(tooltip, node, build, returnEarly)
 	if node.type == "Socket" and not node.alloc then
 		local socket = build.itemsTab:GetSocketAndJewelForNodeID(node.id)
 		if addCompareJewelSection(socket, false) then
-			tooltip:AddLine(14, colorCodes.TIP.."Tip: Hold Shift or Ctrl to hide this tooltip.")
+			tooltip:AddLine(14, colorCodes.TIP..ui("Tip: Hold Shift or Ctrl to hide this tooltip."))
 			return
 		end
 	end
@@ -1600,8 +1602,8 @@ function PassiveTreeViewClass:AddNodeTooltip(tooltip, node, build, returnEarly)
 		if node.alloc and compareNode then
 			mNode = self.compareSpec.nodes[node.id]
 			if node.sd[1] ~= mNode.sd[1] then
-				for i, line in ipairs(node.sd) do
-					addModInfoToTooltip(node, i, "<- "..line)
+				for _, row in ipairs(gameText.treeEntries(node.sd, node.mods, nil, nil, "passive", node.id)) do
+					addModInfoToTooltip(node, row.first, "<- "..row.text)
 					masteryColor = colorCodes.DEXTERITY.."-> "
 				end
 			end
@@ -1611,7 +1613,7 @@ function PassiveTreeViewClass:AddNodeTooltip(tooltip, node, build, returnEarly)
 	local isRunegraft = mNode.overrideType == "AlternateMastery"
 	if mNode.sd[1] and mNode.allMasteryOptions and not isRunegraft then
 		tooltip:AddSeparator(14)
-		tooltip:AddLine(14, "^7Available Mastery node options are:")
+		tooltip:AddLine(14, ui("^7Available Mastery node options are:"))
 		tooltip:AddLine(6, "")
 		local lineCount = 0
 		for n, effect in ipairs(mNode.masteryEffects) do
@@ -1619,12 +1621,12 @@ function PassiveTreeViewClass:AddNodeTooltip(tooltip, node, build, returnEarly)
 			local effectData = build.spec.tree.masteryEffects[effect.effect]
 			-- Must step through every mod, and filter out already allocated mods later 
 			-- Otherwise red not supported text applies to the wrong indexes
-			for _, line in ipairs(effectData.sd) do
-				lineCount = lineCount + 1
-				if not existingMastery then
-					addModInfoToTooltip(mNode, lineCount, line)
+			if not existingMastery then
+				for _, row in ipairs(gameText.treeEntries(effectData.sd, effectData.mods, nil, nil, "mastery", effect.effect)) do
+					addModInfoToTooltip(mNode, lineCount + row.first, row.text)
 				end
 			end
+			lineCount = lineCount + #effectData.sd
 			if not existingMastery and n < #mNode.masteryEffects then
 				tooltip:AddLine(6, "")
 			end
@@ -1635,8 +1637,8 @@ function PassiveTreeViewClass:AddNodeTooltip(tooltip, node, build, returnEarly)
 	-- This stanza actives for both Mastery and non Mastery tooltips. Proof: add '"Blah "..' to addModInfoToTooltip
 	if mNode.sd[1] and (not mNode.allMasteryOptions or isRunegraft) then
 		tooltip:AddLine(16, "")
-		for i, line in ipairs(mNode.sd) do
-			addModInfoToTooltip(mNode, i, masteryColor..line)
+		for _, row in ipairs(gameText.treeEntries(mNode.sd, mNode.mods, nil, nil, "passive", mNode.id)) do
+			addModInfoToTooltip(mNode, row.first, masteryColor..row.text)
 		end
 		-- add child tooltip for skills
 		for _, mod in ipairs(mNode.finalModList or mNode.modList or {}) do
@@ -1737,15 +1739,15 @@ function PassiveTreeViewClass:AddNodeTooltip(tooltip, node, build, returnEarly)
 		end
 		if count == 0 then
 			if isGranted then
-				tooltip:AddLine(14, string.format("^7This node is granted by an item. Removing it will cause no changes"))
+				tooltip:AddLine(14, string.format(ui("^7This node is granted by an item. Removing it will cause no changes")))
 			else
 				tooltip:AddLine(14, string.format("^7No changes from %s this node%s.", node.alloc and "unallocating" or "allocating", node.intuitiveLeapLikesAffecting == 0 and pathLength > 1 and " or the nodes leading to it" or ""))
 			end
 		end
-		tooltip:AddLine(14, colorCodes.TIP.."Tip: Press Ctrl+D to disable the display of stat differences.")
+		tooltip:AddLine(14, colorCodes.TIP..ui("Tip: Press Ctrl+D to disable the display of stat differences."))
 	else
 		tooltip:AddSeparator(14)
-		tooltip:AddLine(14, colorCodes.TIP.."Tip: Press Ctrl+D to enable the display of stat differences.")
+		tooltip:AddLine(14, colorCodes.TIP..ui("Tip: Press Ctrl+D to enable the display of stat differences."))
 	end
 
 	-- Pathing distance
@@ -1759,7 +1761,7 @@ function PassiveTreeViewClass:AddNodeTooltip(tooltip, node, build, returnEarly)
 			tooltip:AddLine(14, colorCodes.TIP)
 			if #node.path > 1 then
 				-- Handy hint!
-				tooltip:AddLine(14, "Tip: To reach this node by a different path, hold Shift, then trace the path and click this node")
+				tooltip:AddLine(14, ui("Tip: To reach this node by a different path, hold Shift, then trace the path and click this node"))
 			end
 		end
 	end
@@ -1777,9 +1779,9 @@ function PassiveTreeViewClass:AddNodeTooltip(tooltip, node, build, returnEarly)
 		tooltip:AddLine(14, colorCodes.TIP)
 	end
 	if node.type == "Socket" then
-		tooltip:AddLine(14, colorCodes.TIP.."Tip: Hold Shift or Ctrl to hide this tooltip.")
+		tooltip:AddLine(14, colorCodes.TIP..ui("Tip: Hold Shift or Ctrl to hide this tooltip."))
 	else
-		tooltip:AddLine(14, colorCodes.TIP.."Tip: Hold Ctrl to hide this tooltip.")
+		tooltip:AddLine(14, colorCodes.TIP..ui("Tip: Hold Ctrl to hide this tooltip."))
 		tooltip:AddLine(14, colorCodes.TIP.."Tip: Press Ctrl+C to copy this node's text.")
 	end
 end
@@ -1861,9 +1863,9 @@ function PassiveTreeViewClass:AddCompareNodeName(tooltip, node)
 	else
 		tooltip.tooltipHeader = tooltipMap[node.type] or "UNKNOWN"
 	end
-	local nodeName = node.dn
+	local nodeName = gameText.passive(node.dn)
 	if main.showFlavourText then
-		nodeName = "^xF8E6CA" .. node.dn
+		nodeName = "^xF8E6CA" .. gameText.passive(node.dn)
 	end
 	tooltip.center = true
 	tooltip:AddLine(24, nodeName..(launch.devModeAlt and " ["..node.id.."]" or ""), "FONTIN")

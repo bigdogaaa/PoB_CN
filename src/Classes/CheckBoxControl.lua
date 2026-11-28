@@ -27,6 +27,13 @@ function CheckBoxClass:IsMouseOver()
 	local width, height = self:GetSize()
 	local cursorX, cursorY = GetCursorPos()
 
+	-- Wrapped labels can be taller than the checkbox itself.
+	if self.labelHeight and self.labelHeight > height then
+		local top = y + math.floor((height - self.labelHeight) / 2)
+		if cursorX >= x - self.labelWidth and cursorX < x and cursorY >= top and cursorY < top + self.labelHeight then
+			return true
+		end
+	end
 	-- Include the label in the clickable area.
 	local label = self:GetProperty("label")
 	if label then
@@ -100,7 +107,7 @@ function CheckBoxClass:Draw(viewPort, noTooltip)
 	if label and self.labelRight then
 		DrawString(x + self.width + 5, y + 2, nil, size - 4, "VAR", label)
 	elseif label then
-		DrawString(x - 5, y + 2, "RIGHT_X", size - 4, "VAR", label)
+		DrawString(x - 5, y + (self.labelHeight and math.floor((size - self.labelHeight) / 2) or 2), "RIGHT_X", self.labelFontSize or size - 4, "VAR", label)
 	end
 	if mOver and not noTooltip then
 		SetDrawLayer(nil, 100)

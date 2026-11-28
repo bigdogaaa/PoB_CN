@@ -1,3 +1,4 @@
+local ui = require("Modules.Localization").ui
 -- Path of Building
 --
 -- Class: Tooltip Host
@@ -20,7 +21,7 @@ function TooltipHostClass:DrawTooltip(x, y, width, height, viewPort, ...)
 		local tooltipText = self.Object:GetProperty("tooltipText")
 		if tooltipText then
 			self.tooltip:Clear()
-			self.tooltip:AddLine(14, tooltipText)
+			self.tooltip:AddLine(14, ui(tooltipText))
 			self.tooltip:Draw(x, y, width, height, viewPort)
 		end
 	end

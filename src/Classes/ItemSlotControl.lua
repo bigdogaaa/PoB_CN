@@ -3,6 +3,8 @@
 -- Class: Item Slot
 -- Item Slot control, extends the basic dropdown control.
 --
+local ui = require("Modules.Localization").ui
+local gameText = require("Modules.Localization")
 local pairs = pairs
 local t_insert = table.insert
 local m_min = math.min
@@ -49,7 +51,7 @@ function ItemSlotClass:ItemSlotControl(anchor, x, y, itemsTab, slotName, slotLab
 		self.controls.activate.enabled = function()
 			return self.selItemId ~= 0
 		end
-		self.controls.activate.tooltipText = "Activate this flask."
+		self.controls.activate.tooltipText = ui("Activate this flask.")
 		self.labelOffset = -24
 	else
 		self.labelOffset = -2
@@ -92,12 +94,12 @@ function ItemSlotClass:Populate()
 	wipeTable(self.items)
 	wipeTable(self.list)
 	self.items[1] = 0
-	self.list[1] = "None"
+	self.list[1] = ui("None")
 	self.selIndex = 1
 	for _, item in pairs(self.itemsTab.items) do
 		if self.itemsTab:IsItemValidForSlot(item, self.slotName) then
 			t_insert(self.items, item.id)
-			t_insert(self.list, { label = colorCodes[item.rarity]..item.name })
+			t_insert(self.list, { label = colorCodes[item.rarity]..gameText.item(item) })
 			if item.id == self.selItemId then
 				self.selIndex = #self.list
 			end
@@ -159,7 +161,7 @@ end
 function ItemSlotClass:Draw(viewPort)
 	local x, y = self:GetPos()
 	local width, height = self:GetSize()
-	DrawString(x + self.labelOffset, y + 2, "RIGHT_X", height - 4, "VAR", "^7"..self.label..":")
+	DrawString(x + self.labelOffset, y + 2, "RIGHT_X", height - 4, "VAR", "^7"..gameText.slot(self.label)..":")
 	self.DropDownControl:Draw(viewPort)
 	self:DrawControls(viewPort)
 	if not main.popups[1] and self.nodeId and (self.dropped or (self:IsMouseOver() and (self.otherDragSource or not self.itemsTab.selControl))) then

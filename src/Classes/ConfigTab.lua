@@ -3,6 +3,8 @@
 -- Module: Config Tab
 -- Configuration tab for the current build.
 --
+local locale = require("Modules.Localization")
+local ui, displayTerm, readingSize = locale.ui, locale.term, locale.readingSize
 local t_insert = table.insert
 local t_remove = table.remove
 local t_maxn = table.maxn
@@ -50,7 +52,7 @@ function CustomModBlockClass:CustomModBlockControl(anchor, rect, configTab, bloc
 		configTab.build.buildFlag = true
 	end)
 
-	self.controls.addModBtn = new("ButtonControl"):ButtonControl({"LEFT", self.controls.titleEdit, "RIGHT"}, {6, 0, 58, 18}, "^7Add Mod", function()
+	self.controls.addModBtn = new("ButtonControl"):ButtonControl({"LEFT", self.controls.titleEdit, "RIGHT"}, {6, 0, 58, 18}, ui("^7Add Mod"), function()
 		configModBrowser.OpenAddModPopup(self.configTab, blockData)
 	end)
 
@@ -173,12 +175,12 @@ function ConfigTabClass:ConfigTab(build)
 	self.controls.setSelect.enabled = function()
 		return #self.configSetOrderList > 1
 	end
-	self.controls.setLabel = new("LabelControl"):LabelControl({ "RIGHT", self.controls.setSelect, "LEFT" }, { -2, 0, 0, 16 }, "^7Config set:")
-	self.controls.setManage = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.setSelect, "RIGHT" }, { 4, 0, 90, 20 }, "Manage...", function()
+	self.controls.setLabel = new("LabelControl"):LabelControl({ "RIGHT", self.controls.setSelect, "LEFT" }, { -2, 0, 0, 16 }, ui("^7Config set:"))
+	self.controls.setManage = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.setSelect, "RIGHT" }, { 4, 0, 90, 20 }, ui("Manage..."), function()
 		self:OpenConfigSetManagePopup()
 	end)
 
-	self.controls.search = new("EditControl"):EditControl({ "TOPLEFT", self.controls.sectionAnchor, "TOPLEFT" }, { 8, 15, 360, 20 }, "", "Search", "%c", 100, function()
+	self.controls.search = new("EditControl"):EditControl({ "TOPLEFT", self.controls.sectionAnchor, "TOPLEFT" }, { 8, 15, 360, 20 }, "", ui("Search"), "%c", 100, function()
 		self:UpdateControls()
 	end, nil, nil, true)
 	self.controls.toggleConfigs = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.search, "RIGHT" }, { 10, 0, 200, 20 }, function()
@@ -195,7 +197,7 @@ function ConfigTabClass:ConfigTab(build)
 	local function searchMatch(varData)
 		local searchStr = self.controls.search.buf:lower():gsub("[%-%.%+%[%]%$%^%%%?%*]", "%%%0")
 		if searchStr and searchStr:match("%S") then
-			local label = StripEscapes(varData.label or ""):lower()
+			local label = StripEscapes((varData.label or "") .. " " .. displayTerm(varData.label or "")):lower()
 			local err, match = PCall(string.matchOrPattern, label, searchStr)
 			if not err and match then
 				return true
@@ -262,7 +264,8 @@ function ConfigTabClass:ConfigTab(build)
 	local lastSection
 	for _, varData in ipairs(varList) do
 		if varData.section then
-			lastSection = new("SectionControl"):SectionControl({"TOPLEFT",self.controls.search,"BOTTOMLEFT"}, {0, 0, 360, 0}, varData.section)
+			lastSection = new("SectionControl"):SectionControl({"TOPLEFT",self.controls.search,"BOTTOMLEFT"}, {0, 0, 360, 0}, displayTerm(varData.section))
+			lastSection.labelSize = readingSize(14)
 			lastSection.varControlList = { }
 			lastSection.col = varData.col
 			lastSection.collapsed = false
@@ -274,7 +277,7 @@ function ConfigTabClass:ConfigTab(build)
 				for _, varControl in pairs(section.varControlList) do
 					if varControl:IsShown() then
 						local _, ctrlHeight = varControl:GetSize()
-						height = height + m_max(ctrlHeight or varControl.height, 16) + 4
+						height = height + m_max(ctrlHeight or varControl.height, varControl.labelHeight or 16, 16) + 4
 					end
 				end
 				return m_max(height, 32)
@@ -297,7 +300,7 @@ function ConfigTabClass:ConfigTab(build)
 		else
 			local control
 			if varData.type == "check" then
-				control = new("CheckBoxControl"):CheckBoxControl({"TOPLEFT",lastSection,"TOPLEFT"}, {234, 0, 18}, varData.label, function(state)
+				control = new("CheckBoxControl"):CheckBoxControl({"TOPLEFT",lastSection,"TOPLEFT"}, {234, 0, 18}, displayTerm(varData.label), function(state)
 					self.configSets[self.activeConfigSetId].input[varData.var] = state
 					self:AddUndoState()
 					self:BuildModList()
@@ -315,7 +318,18 @@ function ConfigTabClass:ConfigTab(build)
 					self.build.buildFlag = true
 				end)
 			elseif varData.type == "list" then
-				control = new("DropDownControl"):DropDownControl({"TOPLEFT",lastSection,"TOPLEFT"}, {234, 0, 118, 16}, varData.list, function(index, value)
+				local options = {}
+				for index, option in ipairs(varData.list) do
+					options[index] = copyTable(option, true)
+					-- Map mod options append English aliases after a run of spaces.
+					local visible = option.label:match("^(.-)  +") or option.label
+					local label = displayTerm(visible)
+					if label ~= visible then
+						options[index].label = label
+						options[index].searchFilter = label .. " " .. (option.searchFilter or option.label)
+					end
+				end
+				control = new("DropDownControl"):DropDownControl({"TOPLEFT",lastSection,"TOPLEFT"}, {234, 0, 118, readingSize(16)}, options, function(index, value)
 					self.configSets[self.activeConfigSetId].input[varData.var] = value.val
 					self:AddUndoState()
 					self:BuildModList()
@@ -371,7 +385,7 @@ function ConfigTabClass:ConfigTab(build)
 				for i, tooltipFunc in ipairs(tooltipFuncs) do
 					local curTooltipText = type(tooltipFunc) == "string" and tooltipFunc or tooltipFunc(self.modList, self.build)
 					if curTooltipText then
-						out = (out and out .. "\n" or "") .. curTooltipText
+						out = (out and out .. "\n" or "") .. displayTerm(curTooltipText)
 					end
 				end
 				return out
@@ -667,8 +681,26 @@ function ConfigTabClass:ConfigTab(build)
 				control.tooltipFunc = varData.tooltipFunc
 			end
 			local labelControl = control
-			if varData.label and varData.type ~= "check" then
-				labelControl = new("LabelControl"):LabelControl({"RIGHT",control,"LEFT"}, {-4, 0, 0, DrawStringWidth(14, "VAR", varData.label) > 228 and 12 or 14}, "^7"..varData.label)
+			if varData.type == "list" and readingSize(16) > 16 then
+				control.fitLabel = locale.fitLabel
+				control:CheckDroppedWidth(true)
+			end
+			if varData.label and readingSize(14) > 14 then
+				local size = readingSize(14)
+				local lines = main:WrapString(displayTerm(varData.label), size, 224)
+				local wrapped = table.concat(lines, "\n")
+				control.labelHeight = #lines * size
+				if varData.type == "check" then
+					control.label = wrapped
+					control.labelFontSize = size
+					control.labelWidth = DrawStringWidth(size, "VAR", wrapped) + 5
+				else
+					labelControl = new("LabelControl"):LabelControl({"RIGHT",control,"LEFT"}, {-4, 0, 0, control.labelHeight}, "^7"..wrapped)
+					labelControl.fontSize = size
+					t_insert(self.controls, labelControl)
+				end
+			elseif varData.label and varData.type ~= "check" then
+				labelControl = new("LabelControl"):LabelControl({"RIGHT",control,"LEFT"}, {-4, 0, 0, DrawStringWidth(14, "VAR", displayTerm(varData.label)) > 228 and 12 or 14}, "^7"..displayTerm(varData.label))
 				t_insert(self.controls, labelControl)
 			end
 			if varData.var then
@@ -741,16 +773,22 @@ function ConfigTabClass:ConfigTab(build)
 					else
 						local tooltipText = control:GetProperty("tooltipText")
 						if tooltipText and tooltipText ~= '' then
-							tooltip:AddLine(14, tooltipText)
+							tooltip.maxWidth = math.min(480, GetVirtualScreenSize())
+							tooltip:AddLine(readingSize(14), tooltipText)
 						end
 					end
 
+					if control.fitLabel and type(value) == "table" and value.label
+						and control.fitLabel(value.label, control.height - 4, control.width - control.height) ~= value.label then
+						tooltip.maxWidth = 360
+						tooltip:AddLine(readingSize(14), value.label)
+					end
 					local shown = type(innerShown) == "boolean" and innerShown or innerShown()
 					local inputs = self.configSets[self.activeConfigSetId].input
 					local cur = inputs[varData.var]
 					local def = self:GetDefaultState(varData.var, type(cur))
 					if not shown and cur ~= nil and cur ~= def then
-						tooltip:AddLine(14, colorCodes.NEGATIVE.."This config option is conditional with missing source and is invalid.")
+						tooltip:AddLine(14, colorCodes.NEGATIVE..ui("This config option is conditional with missing source and is invalid."))
 					else
 						-- avoid adding comparisons for number inputs as the
 						-- input gets applied as soon as the user types, which
@@ -815,7 +853,7 @@ function ConfigTabClass:ConfigTab(build)
 	end
 	self.controls.scrollBar = new("ScrollBarControl"):ScrollBarControl({"TOPRIGHT",self,"TOPRIGHT"}, {0, 0, 18, 0}, 50, "VERTICAL", true)
 	if self.customSection then
-		self.controls.customModsAddBlock = new("ButtonControl"):ButtonControl({"TOPLEFT", self.customSection, "TOPLEFT"}, {8, 0, 120, 20}, "^7Add Mod Group", function()
+		self.controls.customModsAddBlock = new("ButtonControl"):ButtonControl({"TOPLEFT", self.customSection, "TOPLEFT"}, {8, 0, 120, 20}, ui("^7Add Mod Group"), function()
 			local customModsList = self.configSets[self.activeConfigSetId].customModsList
 			t_insert(customModsList, { title = "Group " .. (#customModsList + 1), enabled = true, text = "" })
 			self:UpdateCustomModsControls()
@@ -1069,9 +1107,9 @@ function ConfigTabClass:Draw(viewPort, inputEvents)
 			if varControl:IsShown() then
 				doShow = true
 				local width, height = varControl:GetSize()
-				height = m_max(height, 16)
-				varControl.y = y + 2
-				y = y + height + 4
+				local rowHeight = m_max(height, varControl.labelHeight or 16, 16)
+				varControl.y = y + 2 + (varControl.labelHeight and m_floor((rowHeight - height) / 2) or 0)
+				y = y + rowHeight + 4
 			end
 		end
 		section.collapsed = collapsed
@@ -1270,9 +1308,9 @@ function ConfigTabClass:RestoreUndoState(state)
 end
 
 function ConfigTabClass:OpenConfigSetManagePopup()
-	main:OpenPopup(370, 290, "Manage Config Sets", {
+	main:OpenPopup(370, 290, ui("Manage Config Sets"), {
 		new("ConfigSetListControl"):ConfigSetListControl(nil, {0, 50, 350, 200}, self),
-		new("ButtonControl"):ButtonControl(nil, {0, 260, 90, 20}, "Done", function()
+		new("ButtonControl"):ButtonControl(nil, {0, 260, 90, 20}, ui("Done"), function()
 			main:ClosePopup()
 		end),
 	})

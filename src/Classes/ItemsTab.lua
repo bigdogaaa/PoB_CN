@@ -3,6 +3,16 @@
 -- Module: Items Tab
 -- Items tab for the current build.
 --
+local ui = require("Modules.Localization").ui
+local gameText = require("Modules.Localization")
+local readingSize = gameText.readingSize
+
+local function formatTags(tags)
+	local labels = {}
+	for i, tag in ipairs(tags) do labels[i] = gameText.term(tag) end
+	return table.concat(labels, ", ")
+end
+
 local pairs = pairs
 local ipairs = ipairs
 local next = next
@@ -41,11 +51,11 @@ for itemType, file in pairs({
 end
 
 local rarityDropList = {
-	{ label = colorCodes.NORMAL.."Normal", rarity = "NORMAL" },
-	{ label = colorCodes.MAGIC.."Magic", rarity = "MAGIC" },
-	{ label = colorCodes.RARE.."Rare", rarity = "RARE" },
-	{ label = colorCodes.UNIQUE.."Unique", rarity = "UNIQUE" },
-	{ label = colorCodes.RELIC.."Relic", rarity = "RELIC" }
+	{ label = colorCodes.NORMAL..ui("Normal"), rarity = "NORMAL" },
+	{ label = colorCodes.MAGIC..ui("Magic"), rarity = "MAGIC" },
+	{ label = colorCodes.RARE..ui("Rare"), rarity = "RARE" },
+	{ label = colorCodes.UNIQUE..ui("Unique"), rarity = "UNIQUE" },
+	{ label = colorCodes.RELIC..ui("Relic"), rarity = "RELIC" }
 }
 
 local socketDropList = {
@@ -95,11 +105,11 @@ local function isAnointable(item)
 end
 
 local function buildModSortList()
-	local sortList = { { label = "Default", stat = nil } }
+	local sortList = { { label = ui("Default"), stat = nil } }
 	local sortStats = { }
 	for _, entry in ipairs(data.powerStatList) do
 		if entry.stat and not entry.ignoreForNodes then
-			t_insert(sortList, { label = entry.label, stat = entry.stat })
+			t_insert(sortList, { label = ui(entry.label), stat = entry.stat })
 			sortStats[entry.stat] = entry
 		end
 	end
@@ -143,19 +153,19 @@ function ItemsTabClass:ItemsTab(build)
 			self:AddItemSetTooltip(tooltip, self.itemSets[self.itemSetOrderList[index]])
 		end
 	end
-	self.controls.setLabel = new("LabelControl"):LabelControl({"RIGHT",self.controls.setSelect,"LEFT"}, {-2, 0, 0, 16}, "^7Item set:")
-	self.controls.setManage = new("ButtonControl"):ButtonControl({"LEFT",self.controls.setSelect,"RIGHT"}, {4, 0, 90, 20}, "Manage...", function()
+	self.controls.setLabel = new("LabelControl"):LabelControl({"RIGHT",self.controls.setSelect,"LEFT"}, {-2, 0, 0, 16}, ui("^7Item set:"))
+	self.controls.setManage = new("ButtonControl"):ButtonControl({"LEFT",self.controls.setSelect,"RIGHT"}, {4, 0, 90, 20}, ui("Manage..."), function()
 		self:OpenItemSetManagePopup()
 	end)
 
 	-- Price Items
-	self.controls.priceDisplayItem = new("ButtonControl"):ButtonControl({"TOPLEFT",self,"TOPLEFT"}, {96, 32, 310, 20}, "Trade for these items", function()
+	self.controls.priceDisplayItem = new("ButtonControl"):ButtonControl({"TOPLEFT",self,"TOPLEFT"}, {96, 32, 310, 20}, ui("Trade for these items"), function()
 		self.tradeQuery:PriceItem()
 	end)
 	self.controls.priceDisplayItem.tooltipFunc = function(tooltip)
 		tooltip:Clear()
-		tooltip:AddLine(16, "^7Contains searches from the official trading site to help find")
-		tooltip:AddLine(16, "^7similar or better items for this build")
+		tooltip:AddLine(16, ui("^7Contains searches from the official trading site to help find"))
+		tooltip:AddLine(16, ui("^7similar or better items for this build"))
 	end
 
 	-- Item slots
@@ -223,7 +233,7 @@ function ItemsTabClass:ItemsTab(build)
 	end
 
 	-- Wickerman (3.30): keep the equipment controls together after the existing slots.
-	self.controls.wickermanHeader = new("LabelControl"):LabelControl({"TOPLEFT",prevSlot,"BOTTOMLEFT"}, {0, 8, 0, 16}, "^7Wickerman:")
+	self.controls.wickermanHeader = new("LabelControl"):LabelControl({"TOPLEFT",prevSlot,"BOTTOMLEFT"}, {0, 8, 0, 16}, ui("^7Wickerman:"))
 	self.controls.wickermanHeader.shown = function()
 		return self.build.spec.treeVersion:find("3_30")
 	end
@@ -245,10 +255,10 @@ function ItemsTabClass:ItemsTab(build)
 		return #self.controls.specSelect.list > 1
 	end
 	prevSlot = self.controls.specSelect
-	self.controls.specButton = new("ButtonControl"):ButtonControl({"LEFT",prevSlot,"RIGHT"}, {4, 0, 90, 20}, "Manage...", function()
+	self.controls.specButton = new("ButtonControl"):ButtonControl({"LEFT",prevSlot,"RIGHT"}, {4, 0, 90, 20}, ui("Manage..."), function()
 		self.build.treeTab:OpenSpecManagePopup()
 	end)
-	self.controls.specLabel = new("LabelControl"):LabelControl({"RIGHT",prevSlot,"LEFT"}, {-2, 0, 0, 16}, "^7Passive tree:")
+	self.controls.specLabel = new("LabelControl"):LabelControl({"RIGHT",prevSlot,"LEFT"}, {-2, 0, 0, 16}, ui("^7Passive tree:"))
 
 	self.sockets = { }
 	local socketOrder = { }
@@ -265,7 +275,7 @@ function ItemsTabClass:ItemsTab(build)
 		self.sockets[node.id] = socketControl
 		addSlot(socketControl)
 	end
-	self.controls.slotHeader = new("LabelControl"):LabelControl({"BOTTOMLEFT",self.slotAnchor,"TOPLEFT"}, {0, -4, 0, 16}, "^7Equipped items:")
+	self.controls.slotHeader = new("LabelControl"):LabelControl({"BOTTOMLEFT",self.slotAnchor,"TOPLEFT"}, {0, -4, 0, 16}, ui("^7Equipped items:"))
 	self.controls.weaponSwap1 = new("ButtonControl"):ButtonControl({"BOTTOMRIGHT",self.slotAnchor,"TOPRIGHT"}, {-20, -2, 18, 18}, "I", function()
 		if self.activeItemSet.useSecondWeaponSet then
 			self.activeItemSet.useSecondWeaponSet = false
@@ -306,7 +316,7 @@ function ItemsTabClass:ItemsTab(build)
 	self.controls.weaponSwap2.locked = function()
 		return self.activeItemSet.useSecondWeaponSet
 	end
-	self.controls.weaponSwapLabel = new("LabelControl"):LabelControl({"RIGHT",self.controls.weaponSwap1,"LEFT"}, {-4, 0, 0, 14}, "^7Weapon Set:")
+	self.controls.weaponSwapLabel = new("LabelControl"):LabelControl({"RIGHT",self.controls.weaponSwap1,"LEFT"}, {-4, 0, 0, 14}, ui("^7Weapon Set:"))
 
 	-- All items list
 	if main.portraitMode then
@@ -316,8 +326,8 @@ function ItemsTabClass:ItemsTab(build)
 	end
 
 	-- Database selector
-	self.controls.selectDBLabel = new("LabelControl"):LabelControl({"TOPLEFT",self.controls.itemList,"BOTTOMLEFT"}, {0, 14, 0, 16}, "^7Import from:")
-	self.controls.selectDB = new("DropDownControl"):DropDownControl({"LEFT",self.controls.selectDBLabel,"RIGHT"}, {4, 0, 150, 18}, { "Uniques", "Rare Templates", "Viscera" })
+	self.controls.selectDBLabel = new("LabelControl"):LabelControl({"TOPLEFT",self.controls.itemList,"BOTTOMLEFT"}, {0, 14, 0, 16}, ui("^7Import from:"))
+	self.controls.selectDB = new("DropDownControl"):DropDownControl({"LEFT",self.controls.selectDBLabel,"RIGHT"}, {4, 0, 150, 18}, { ui("Uniques"), ui("Rare Templates"), ui("Viscera") })
 
 	-- Unique database
 	self.controls.uniqueDB = new("ItemDBControl"):ItemDBControl({"TOPLEFT",self.controls.itemList,"BOTTOMLEFT"}, {0, 76, 360, function(c) return m_min(244, self.maxY - select(2, c:GetPos())) end}, self, main.uniqueDB, "UNIQUE")
@@ -339,13 +349,13 @@ function ItemsTabClass:ItemsTab(build)
 		return self.controls.selectDB.selIndex == 3
 	end
 	-- Create/import item
-	self.controls.craftDisplayItem = new("ButtonControl"):ButtonControl({"TOPLEFT",main.portraitMode and self.controls.setManage or self.controls.itemList,"TOPRIGHT"}, {20, main.portraitMode and 0 or -20, 120, 20}, "Craft item...", function()
+	self.controls.craftDisplayItem = new("ButtonControl"):ButtonControl({"TOPLEFT",main.portraitMode and self.controls.setManage or self.controls.itemList,"TOPRIGHT"}, {20, main.portraitMode and 0 or -20, 120, 20}, ui("Craft item..."), function()
 		self:CraftItem()
 	end)
 	self.controls.craftDisplayItem.shown = function()
 		return self.displayItem == nil
 	end
-	self.controls.newDisplayItem = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.craftDisplayItem,"TOPRIGHT"}, {8, 0, 120, 20}, "Create custom...", function()
+	self.controls.newDisplayItem = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.craftDisplayItem,"TOPRIGHT"}, {8, 0, 120, 20}, ui("Create custom..."), function()
 		self:EditDisplayItemText()
 	end)
 	self.controls.displayItemTip = new("LabelControl"):LabelControl({"TOPLEFT",self.controls.craftDisplayItem,"BOTTOMLEFT"}, {0, 8, 100, 16},
@@ -376,10 +386,10 @@ holding Shift will put it in the second.]])
 	self.controls.addDisplayItem.label = function()
 		return self.items[self.displayItem.id] and "Save" or "Add to build"
 	end
-	self.controls.editDisplayItem = new("ButtonControl"):ButtonControl({"LEFT",self.controls.addDisplayItem,"RIGHT"}, {8, 0, 60, 20}, "Edit...", function()
+	self.controls.editDisplayItem = new("ButtonControl"):ButtonControl({"LEFT",self.controls.addDisplayItem,"RIGHT"}, {8, 0, 60, 20}, ui("Edit..."), function()
 		self:EditDisplayItemText()
 	end)
-	self.controls.removeDisplayItem = new("ButtonControl"):ButtonControl({"LEFT",self.controls.editDisplayItem,"RIGHT"}, {8, 0, 60, 20}, "Cancel", function()
+	self.controls.removeDisplayItem = new("ButtonControl"):ButtonControl({"LEFT",self.controls.editDisplayItem,"RIGHT"}, {8, 0, 60, 20}, ui("Cancel"), function()
 		self:SetDisplayItem()
 	end)
 
@@ -549,25 +559,25 @@ holding Shift will put it in the second.]])
 	self.controls.displayItemSectionEnchant = new("Control"):Control({"TOPLEFT",self.controls.displayItemSectionSockets,"BOTTOMLEFT"}, {0, 0, 0, function()
 		return (self.controls.displayItemEnchant:IsShown() or self.controls.displayItemEnchant2:IsShown() or self.controls.displayItemAnoint:IsShown() or self.controls.displayItemAnoint2:IsShown() or self.controls.displayItemCorrupt:IsShown() ) and 28 or 0
 	end})
-	self.controls.displayItemEnchant = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.displayItemSectionEnchant, "TOPLEFT" }, { 0, 0, 160, 20 }, "Change Enchantment...", function()
+	self.controls.displayItemEnchant = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.displayItemSectionEnchant, "TOPLEFT" }, { 0, 0, 160, 20 }, ui("Change Enchantment..."), function()
 		self:EnchantDisplayItem(1)
 	end)
 	self.controls.displayItemEnchant.shown = function()
 		return self.displayItem and self.displayItem.enchantments
 	end
-	self.controls.displayItemEnchant2 = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.displayItemEnchant, "TOPRIGHT", true }, { 8, 0, 160, 20 }, "Change Enchantment 2...", function()
+	self.controls.displayItemEnchant2 = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.displayItemEnchant, "TOPRIGHT", true }, { 8, 0, 160, 20 }, ui("Change Enchantment 2..."), function()
 		self:EnchantDisplayItem(2)
 	end)
 	self.controls.displayItemEnchant2.shown = function()
 		return self.displayItem and self.displayItem.enchantments and self.displayItem.canHaveTwoEnchants and #self.displayItem.enchantModLines > 0
 	end
-	self.controls.displayItemAnoint = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemEnchant2,"TOPRIGHT",true}, {8, 0, 100, 20}, "Anoint...", function()
+	self.controls.displayItemAnoint = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemEnchant2,"TOPRIGHT",true}, {8, 0, 100, 20}, ui("Anoint..."), function()
 		self:AnointDisplayItem(1)
 	end)
 	self.controls.displayItemAnoint.shown = function()
 		return self.displayItem and isAnointable(self.displayItem)
 	end
-	self.controls.displayItemAnoint2 = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemAnoint,"TOPRIGHT",true}, {8, 0, 100, 20}, "Anoint 2...", function()
+	self.controls.displayItemAnoint2 = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemAnoint,"TOPRIGHT",true}, {8, 0, 100, 20}, ui("Anoint 2..."), function()
 		self:AnointDisplayItem(2)
 	end)
 	self.controls.displayItemAnoint2.shown = function()
@@ -576,7 +586,7 @@ holding Shift will put it in the second.]])
 			self.displayItem.canHaveTwoEnchants and
 			#self.displayItem.enchantModLines > 0
 	end
-	self.controls.displayItemAnoint3 = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemAnoint2,"TOPRIGHT",true}, {8, 0, 100, 20}, "Anoint 3...", function()
+	self.controls.displayItemAnoint3 = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemAnoint2,"TOPRIGHT",true}, {8, 0, 100, 20}, ui("Anoint 3..."), function()
 		self:AnointDisplayItem(3)
 	end)
 	self.controls.displayItemAnoint3.shown = function()
@@ -585,7 +595,7 @@ holding Shift will put it in the second.]])
 			self.displayItem.canHaveThreeEnchants and
 			#self.displayItem.enchantModLines > 1
 	end
-	self.controls.displayItemAnoint4 = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemAnoint3,"TOPRIGHT",true}, {8, 0, 100, 20}, "Anoint 4...", function()
+	self.controls.displayItemAnoint4 = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemAnoint3,"TOPRIGHT",true}, {8, 0, 100, 20}, ui("Anoint 4..."), function()
 		self:AnointDisplayItem(4)
 	end)
 	self.controls.displayItemAnoint4.shown = function()
@@ -594,13 +604,13 @@ holding Shift will put it in the second.]])
 			self.displayItem.canHaveFourEnchants and
 			#self.displayItem.enchantModLines > 2
 	end
-	self.controls.displayItemCorrupt = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemAnoint4,"TOPRIGHT",true}, {8, 0, 100, 20}, "Corrupt...", function()
+	self.controls.displayItemCorrupt = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemAnoint4,"TOPRIGHT",true}, {8, 0, 100, 20}, ui("Corrupt..."), function()
 		self:CorruptDisplayItem()
 	end)
 	self.controls.displayItemCorrupt.shown = function()
 		return self.displayItem and self.displayItem.corruptible
 	end
-	self.controls.displayItemAddImplicit = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemCorrupt,"TOPRIGHT",true}, {8, 0, 120, 20}, "Add Implicit...", function()
+	self.controls.displayItemAddImplicit = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemCorrupt,"TOPRIGHT",true}, {8, 0, 120, 20}, ui("Add Implicit..."), function()
 		addImplicit.AddImplicitToDisplayItem(self, self.displayItem)
 	end)
 	self.controls.displayItemAddImplicit.shown = function()
@@ -664,7 +674,7 @@ holding Shift will put it in the second.]])
 	self.controls.displayItemSectionQuality = new("Control"):Control({"TOPLEFT",self.controls.displayItemSectionInfluence,"BOTTOMLEFT"}, {0, 0, 0, function()
 		return (self.controls.displayItemQuality:IsShown() and self.controls.displayItemQualityEdit:IsShown()) and 28 or 0
 	end})
-	self.controls.displayItemQuality = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.displayItemSectionQuality, "TOPRIGHT" }, { 0, 0, 0, 16 }, "^7Quality:")
+	self.controls.displayItemQuality = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.displayItemSectionQuality, "TOPRIGHT" }, { 0, 0, 0, 16 }, ui("^7Quality:"))
 	self.controls.displayItemQuality.shown = function()
 		return self.displayItem and self.displayItem.quality and (self.displayItem.base.type ~= "Amulet" or self.displayItem.base.type ~= "Belt" or self.displayItem.base.type ~= "Jewel" or self.displayItem.base.type ~= "Quiver" or self.displayItem.base.type ~= "Ring" or self.displayItem.type ~= "Graft")
 	end
@@ -679,7 +689,7 @@ holding Shift will put it in the second.]])
 	end
 
 	local sortingOptions = {
-		{ stat = nil, label = "Default" }
+		{ stat = nil, label = ui("Default") }
 	}
 	for _, option in ipairs(data.powerStatList) do
 		if not option.ignoreForItems and option.label ~= "Name" then
@@ -746,7 +756,7 @@ holding Shift will put it in the second.]])
 		end
 	}
 
-	self.controls.displayItemClusterJewelNodeCountLabel = new("LabelControl"):LabelControl({"TOPLEFT",self.controls.displayItemClusterJewelSkill,"BOTTOMLEFT"}, {0, 7, 0, 14}, "^7Added Passives:")
+	self.controls.displayItemClusterJewelNodeCountLabel = new("LabelControl"):LabelControl({"TOPLEFT",self.controls.displayItemClusterJewelSkill,"BOTTOMLEFT"}, {0, 7, 0, 14}, ui("^7Added Passives:"))
 	self.controls.displayItemClusterJewelNodeCount = new("SliderControl"):SliderControl({"LEFT",self.controls.displayItemClusterJewelNodeCountLabel,"RIGHT"}, {2, 0, 150, 20}, function(val)
 		local divVal = self.controls.displayItemClusterJewelNodeCount:GetDivVal()
 		local clusterJewel = self.displayItem.clusterJewel
@@ -754,7 +764,7 @@ holding Shift will put it in the second.]])
 		self:CraftClusterJewel()
 	end)
 
-	self.controls.craftingSortingLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.displayItemSectionClusterJewel, "BOTTOMLEFT" }, { 0, 0, 0, 16 }, "^7Modifier sorting:")
+	self.controls.craftingSortingLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.displayItemSectionClusterJewel, "BOTTOMLEFT" }, { 0, 0, 0, 16 }, ui("^7Modifier sorting:"))
 	self.controls.craftingSortingLabel.shown = function()
 		return self.displayItem and self.displayItem.crafted and
 			-- cluster jewels don't have good comparison support and sorting would be misleading
@@ -779,7 +789,7 @@ holding Shift will put it in the second.]])
 		local h = 6
 		for i = 1, maxModCount do
 			if self.controls["displayItemAffix"..i]:IsShown() then
-				h = h + 24
+				h = h + readingSize(20) + 4
 				if self.controls["displayItemAffixRange"..i]:IsShown() then
 					h = h + 18
 				end
@@ -833,7 +843,7 @@ holding Shift will put it in the second.]])
 			end
 			return range
 		end
-		drop = new("DropDownControl"):DropDownControl({"TOPLEFT",prev,"TOPLEFT"}, {i==1 and 40 or 0, 0, 418, 20}, nil, function(index, value)
+		drop = new("DropDownControl"):DropDownControl({"TOPLEFT",prev,"TOPLEFT"}, {i==1 and 40 or 0, 0, 418, readingSize(20)}, nil, function(index, value)
 			local affix = { modId = "None", fractured = self.displayItem[drop.outputTable][drop.outputIndex].fractured }
 			if value.modId then
 				affix.modId = value.modId
@@ -849,38 +859,43 @@ holding Shift will put it in the second.]])
 			self:UpdateDisplayItemTooltip()
 			self:UpdateAffixControls()
 		end)
+		drop.fitLabel = gameText.fitLabel
+		drop.localizedSearch = gameText.search
 		drop.y = function()
-			return i == 1 and 0 or 24 + (prev.slider:IsShown() and 18 or 0)
+			return i == 1 and 0 or drop.height + 4 + (prev.slider:IsShown() and 18 or 0)
 		end
 		drop.tooltipFunc = function(tooltip, mode, index, value)
 			local modList = value.modList
 			if not modList or main.popups[1] or mode == "OUT" or (self.selControl and self.selControl ~= drop) then
 				tooltip:Clear()
 			elseif tooltip:CheckForUpdate(modList) then
+				tooltip.maxWidth = 458
 				if value.modId or #modList == 1 then
-					local mod = self.displayItem.affixes[value.modId or modList[1]]
-					tooltip:AddLine(16, "^7Affix: "..mod.affix)
-					for _, line in ipairs(mod) do
-						tooltip:AddLine(14, "^7"..line)
+					local modId = value.modId or modList[1]
+					local mod = self.displayItem.affixes[modId]
+					tooltip:AddLine(16, ui("^7Affix: ")..gameText.affix(mod.affix, modId))
+					for _, row in ipairs(gameText.modEntries(mod, modId)) do
+						tooltip:AddLine(readingSize(14), "^7"..row.text)
 					end
 					if mod.level > 1 then
-						tooltip:AddLine(16, "Level: "..mod.level)
+						tooltip:AddLine(16, ui("Level: ")..mod.level)
 					end
 					if mod.modTags and #mod.modTags > 0 then
-						tooltip:AddLine(16, "Tags: "..table.concat(mod.modTags, ', '))
+						tooltip:AddLine(16, ui("Tags: ")..formatTags(mod.modTags))
 					end
 				else
-					tooltip:AddLine(16, "^7"..#modList.." Tiers")
+					tooltip:AddLine(16, "^7"..#modList..ui(" Tiers"))
 					local minMod = self.displayItem.affixes[modList[1]]
 					local maxMod = self.displayItem.affixes[modList[#modList]]
+					local ranges = {}
 					for l, line in ipairs(minMod) do
 						local minLine = line:gsub("%((%d[%d%.]*)%-(%d[%d%.]*)%)", "%1")
 						local maxLine = maxMod[l]:gsub("%((%d[%d%.]*)%-(%d[%d%.]*)%)", "%2")
 						if maxLine == maxMod[l] then
-							tooltip:AddLine(14, maxLine)
+							ranges[l] = maxLine
 						else
 							local start = 1
-							tooltip:AddLine(14, (minLine:gsub("%d[%d%.]*", function(min)
+							ranges[l] = (minLine:gsub("%d[%d%.]*", function(min)
 								local s, e, max = maxLine:find("(%d[%d%.]*)", start)
 								start = e + 1
 								if min == max then
@@ -888,13 +903,16 @@ holding Shift will put it in the second.]])
 								else
 									return "("..min.."-"..max..")"
 								end
-							end)))
+							end))
 						end
 					end
-					tooltip:AddLine(16, "Level: "..minMod.level.." to "..maxMod.level)
+					for _, row in ipairs(gameText.modEntries(ranges, modList[1])) do
+						tooltip:AddLine(readingSize(14), row.text)
+					end
+					tooltip:AddLine(16, ui("Level: ")..minMod.level..ui(" to ")..maxMod.level)
 					-- Assuming that all mods have the same tags
 					if maxMod.modTags and #maxMod.modTags > 0 then
-						tooltip:AddLine(16, "Tags: "..table.concat(maxMod.modTags, ', '))
+						tooltip:AddLine(16, ui("Tags: ")..formatTags(maxMod.modTags))
 					end
 				end
 				local mod = self.displayItem.affixes[value.modId or modList[1]]
@@ -915,7 +933,7 @@ holding Shift will put it in the second.]])
 								line = main.notSupportedModTooltips and (line .. main.notSupportedTooltipText) or line
 								tooltip:AddLine(16, line)
 							else
-								tooltip:AddLine(16, colorCodes.MAGIC..line)
+								tooltip:AddLine(readingSize(16), colorCodes.MAGIC..gameText.stat(line))
 							end
 						end
 					end
@@ -985,24 +1003,29 @@ holding Shift will put it in the second.]])
 			if not modList or main.popups[1] or (self.selControl and self.selControl ~= slider) then
 				tooltip:Clear()
 			elseif tooltip:CheckForUpdate(val, modList) then
+				tooltip.maxWidth = 458
 				local index, range = slider:GetDivVal(val)
 				range = verifyRange(range, index, drop)
 				local modId = modList[index]
 				local mod = self.displayItem.affixes[modId]
-				for _, line in ipairs(mod) do
-					tooltip:AddLine(16, itemLib.applyRange(line, range))
+				local rolled = {}
+				for index, line in ipairs(mod) do
+					rolled[index] = itemLib.applyRange(line, range)
+				end
+				for _, row in ipairs(gameText.modEntries(rolled, modId)) do
+					tooltip:AddLine(readingSize(16), row.text)
 				end
 				tooltip:AddSeparator(10)
 				if #modList > 1 then
-					tooltip:AddLine(16, "^7Affix: Tier "..(#modList - isValueInArray(modList, modId) + 1).." ("..mod.affix..")")
+					tooltip:AddLine(16, ui("^7Affix: Tier ")..(#modList - isValueInArray(modList, modId) + 1).." ("..gameText.affix(mod.affix, modId)..")")
 				else
-					tooltip:AddLine(16, "^7Affix: "..mod.affix)
+					tooltip:AddLine(16, ui("^7Affix: ")..gameText.affix(mod.affix, modId))
 				end
-				for _, line in ipairs(mod) do
-					tooltip:AddLine(14, line)
+				for _, row in ipairs(gameText.modEntries(mod, modId)) do
+					tooltip:AddLine(readingSize(14), row.text)
 				end
 				if mod.level > 1 then
-					tooltip:AddLine(16, "Level: "..mod.level)
+					tooltip:AddLine(16, ui("Level: ")..mod.level)
 				end
 			end
 		end
@@ -1010,13 +1033,13 @@ holding Shift will put it in the second.]])
 		self.controls["displayItemAffix"..i] = drop
 		self.controls["displayItemAffixLabel"..i] = new("LabelControl"):LabelControl({"RIGHT",drop,"LEFT"}, {-4, 0, 0, 14}, function()
 			local ignoreModType = self.displayItem.rareLikeUnique and self.displayItem.rareLikeUnique.ignoreModType
-			return ignoreModType and "^7Explicit:"
-				or drop.outputTable == "prefixes" and "^7Prefix:"
-				or "^7Suffix:"
+			return ignoreModType and ui("^7Explicit:")
+				or drop.outputTable == "prefixes" and ui("^7Prefix:")
+				or ui("^7Suffix:")
 		end)
 		self.controls["displayItemAffixRange"..i] = slider
 		self.controls["displayItemAffixRangeLabel"..i] = new("LabelControl"):LabelControl({"RIGHT",slider,"LEFT"}, {-4, 0, 0, 14}, function()
-			return drop.selIndex > 1 and "^7Roll:" or "^x7F7F7FRoll:"
+			return drop.selIndex > 1 and ui("^7Roll:") or ui("^x7F7F7FRoll:")
 		end)
 	end
 
@@ -1028,7 +1051,7 @@ holding Shift will put it in the second.]])
 	self.controls.displayItemSectionCustom.shown = function()
 		return self.displayItem ~= nil
 	end
-	self.controls.displayItemAddCustom = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemSectionCustom,"TOPLEFT"}, {0, 0, 120, 20}, "Add modifier...", function()
+	self.controls.displayItemAddCustom = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemSectionCustom,"TOPLEFT"}, {0, 0, 120, 20}, ui("Add modifier..."), function()
 		self:AddCustomModifierToDisplayItem()
 	end)
 	self.controls.displayItemAddCustom.shown = function()
@@ -1053,7 +1076,7 @@ holding Shift will put it in the second.]])
 		end
 		return 24 + #self.clusterJewelNotablePositions * 18
 	end})
-	self.controls.displayItemClusterJewelPositions = new("LabelControl"):LabelControl({"TOPLEFT",self.controls.displayItemSectionClusterJewelPositions,"TOPLEFT"}, {0, 0, 0, 14}, "^7Notable positions (relative to entrance):")
+	self.controls.displayItemClusterJewelPositions = new("LabelControl"):LabelControl({"TOPLEFT",self.controls.displayItemSectionClusterJewelPositions,"TOPLEFT"}, {0, 0, 0, 14}, ui("^7Notable positions (relative to entrance):"))
 	self.controls.displayItemClusterJewelPositions.shown = function()
 		local item = self.displayItem
 		return item and item.clusterJewel and (item.clusterJewel.size == "Large" and item.crafted or item.title == "Megalomaniac")
@@ -1074,16 +1097,16 @@ holding Shift will put it in the second.]])
 	end
 
 	-- Section: Modifier Range
-	local labelFontSize = 14
+	local labelFontSize = readingSize(14)
 	self.controls.displayItemSectionRange = new("Control"):Control({ "TOPLEFT", self.controls.displayItemSectionClusterJewelPositions, "BOTTOMLEFT" }, { 0, 0, 0, function()
 		if not self.displayItem or not self.displayItem.rangeLineList[1] then
 			return 0
 		end
 		if main.showAllItemAffixes and self.displayItem.rarity == "UNIQUE" then
 			local height = 0
-			for i = 1, #self.displayItem.rangeLineList do
+			for i = 1, math.min(20, #self.displayItem.rangeLineList) do
 				local label = self.controls["displayItemStackedRangeLine" .. i]
-				height = height + math.max(22, (label.lineCount or 0) * labelFontSize)
+				height = height + label.rowHeight()
 			end
 			return height + 4
 		else
@@ -1092,9 +1115,19 @@ holding Shift will put it in the second.]])
 	end})
 	local foulbornIcon = NewImageHandle()
 	foulbornIcon:Load("Assets/breachicon.png")
-	self.controls.displayItemRangeLine = new("DropDownControl"):DropDownControl({"TOPLEFT",self.controls.displayItemSectionRange,"TOPLEFT"}, {0, 0, 350, 18}, nil, function(index, value)
+	self.controls.displayItemRangeLine = new("DropDownControl"):DropDownControl({"TOPLEFT",self.controls.displayItemSectionRange,"TOPLEFT"}, {0, 0, 350, readingSize(18)}, nil, function(index, value)
 		self.controls.displayItemRangeSlider.val = self.displayItem.rangeLineList[index].range
 	end)
+	self.controls.displayItemRangeLine.fitLabel = gameText.fitLabel
+	if readingSize(14) > 14 then
+		self.controls.displayItemRangeLine.tooltipFunc = function(tooltip, mode, _, value)
+			tooltip:Clear()
+			if value and mode ~= "OUT" then
+				tooltip.maxWidth = 458
+				tooltip:AddLine(labelFontSize, value.label)
+			end
+		end
+	end
 	self.controls.displayItemRangeLine.shown = function()
 		return self.displayItem and self.displayItem.rangeLineList[1] ~= nil and not (main.showAllItemAffixes and self.displayItem.rarity == "UNIQUE")
 	end
@@ -1182,7 +1215,7 @@ holding Shift will put it in the second.]])
 		box.y = function()
 			local prevBox = self.controls["displayItemStackedMutatedCheckbox" .. (i - 1)]
 			local prevLabel = self.controls["displayItemStackedRangeLine" .. (i - 1)]
-			return i == 1 and 2 or prevBox:GetProperty("y") + math.max(22, (prevLabel.lineCount or 0) * 14)
+			return i == 1 and 2 or prevBox:GetProperty("y") + prevLabel.rowHeight()
 		end
 		box.shown = function()
 			local line = (self.displayItem and self.displayItem.rangeLineList[i]) or nil
@@ -1226,17 +1259,25 @@ holding Shift will put it in the second.]])
 
 		self.controls["displayItemStackedRangeSlider" .. i] = slider
 
-		self.controls["displayItemStackedRangeLine" .. i] = new("LabelControl"):LabelControl({ "LEFT", slider, "RIGHT", true }, { 4, -2, 350, labelFontSize }, function()
-			local modLine = self.displayItem.rangeLineList[i]
-			if self.displayItem and modLine then
-				local colour = modLine.mutated and colorCodes.MUTATED or "^7"
-				local text = table.concat(main:WrapString(modLine.line, labelFontSize, 370), "\n")
-				local _, lineCount = text:gsub("\n", "")
-				self.controls["displayItemStackedRangeLine" .. i].lineCount = lineCount + 1
-				return colour .. text
+		local previousLine, previousWidth, wrapped, count
+		local function rangeLabel()
+			local mod = self.displayItem and self.displayItem.rangeLineList[i]
+			if not mod then return "", 0 end
+			-- Reserve room for the icon, checkbox and slider when they are visible.
+			local width = 458 - 4 - (box:IsShown() and 42 or 0) - (slider:IsShown() and 104 or 0)
+			if mod.line ~= previousLine or width ~= previousWidth then
+				local lines = main:WrapString(gameText.stat(mod.line), labelFontSize, width)
+				wrapped, count = table.concat(lines, "\n"), #lines
+				previousLine, previousWidth = mod.line, width
 			end
-			return ""
-		end)
+			return (mod.mutated and colorCodes.MUTATED or "^7") .. wrapped, count
+		end
+		local label = new("LabelControl"):LabelControl({ "LEFT", slider, "RIGHT", true }, { 4, -2, 0, labelFontSize }, rangeLabel)
+		label.rowHeight = function()
+			local _, lines = rangeLabel()
+			return math.max(22, lines * labelFontSize + 2)
+		end
+		self.controls["displayItemStackedRangeLine" .. i] = label
 		self.controls["displayItemStackedRangeLine" .. i].shown = function()
 			return slider:IsShown() or box:IsShown()
 		end
@@ -2251,7 +2292,7 @@ end
 function ItemsTabClass:UpdateDisplayItemTooltip()
 	self.clusterJewelNotablePositions = itemLib.getClusterJewelNotablePositions(self.displayItem, self.build.data.clusterJewels.notableSortOrder)
 	self.displayItemTooltip:Clear()
-	self:AddItemTooltip(self.displayItemTooltip, self.displayItem)
+	self:AddItemTooltip(self.displayItemTooltip, self.displayItem, nil, nil, readingSize(16) > 16 and 458 or nil)
 	self.displayItemTooltip.center = true
 end
 
@@ -2289,7 +2330,7 @@ function ItemsTabClass:UpdateClusterJewelControls()
 	local skillList = wipeTable(self.controls.displayItemClusterJewelSkill.list)
 	for skillId, skill in pairs(item.clusterJewel.skills) do
 		if not unavailableSkills[skillId] then
-			t_insert(skillList, { label = skill.name, skillId = skillId })
+			t_insert(skillList, { label = gameText.gem(skill.name), skillId = skillId })
 		end
 	end
 	table.sort(skillList, function(a, b) return a.label < b.label end)
@@ -2409,6 +2450,7 @@ function ItemsTabClass:UpdateAffixControl(control, item, affixType, outputTable,
 	end)
 	control.selIndex = 1
 	control.list = { "None" }
+	control.displayText = ui
 	control.outputTable = outputTable
 	control.outputIndex = outputIndex
 	control.slider.shown = false
@@ -2422,7 +2464,9 @@ function ItemsTabClass:UpdateAffixControl(control, item, affixType, outputTable,
 		if not lastSeries or not tableDeepEquals(lastSeries.statOrder, mod.statOrder) then
 			local modString = table.concat(mod, "/")
 			lastSeries = {
-				label = modString,
+				label = gameText.lines(mod, modId),
+				searchFilter = modString,
+				searchName = gameText.search and gameText.affix(mod.affix, modId),
 				modList = {},
 				haveRange = modString:match("%(%-?[%d%.]+%-%-?[%d%.]+%)"),
 				statOrder = mod.statOrder,
@@ -2431,7 +2475,7 @@ function ItemsTabClass:UpdateAffixControl(control, item, affixType, outputTable,
 		end
 		-- cluster jewel mods retained after changing the cluster type
 		if retainedAffixes[modId] and item.clusterJewel then
-			lastSeries.label = "^8[Retained] " .. lastSeries.label
+			lastSeries.label = ui("^8[Retained] ") .. lastSeries.label
 		end
 		t_insert(lastSeries.modList, modId)
 		if #lastSeries.modList == 2 then
@@ -2577,17 +2621,19 @@ function ItemsTabClass:UpdateCustomControls()
 				local line = itemLib.formatModLine(modLine)
 				if line then
 					if not self.controls["displayItemCustomModifierRemove"..i] then
-						self.controls["displayItemCustomModifierRemove"..i] = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemSectionCustom,"TOPLEFT"}, {0, i * 22 + 4, 70, 20}, "^7Remove")
-						self.controls["displayItemCustomModifier"..i] = new("LabelControl"):LabelControl({"LEFT",self.controls["displayItemCustomModifierRemove"..i],"RIGHT"}, {65, 0, 0, 16})
+						self.controls["displayItemCustomModifierRemove"..i] = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemSectionCustom,"TOPLEFT"}, {0, i * 22 + 4, 70, 20}, ui("^7Remove"))
+						self.controls["displayItemCustomModifier"..i] = new("LabelControl"):LabelControl({"LEFT",self.controls["displayItemCustomModifierRemove"..i],"RIGHT"}, {65, 0, 0, readingSize(16)})
 						self.controls["displayItemCustomModifierLabel"..i] = new("LabelControl"):LabelControl({"LEFT",self.controls["displayItemCustomModifierRemove"..i],"RIGHT"}, {5, 0, 0, 16})
 					end
 					self.controls["displayItemCustomModifierRemove"..i].shown = true
-					local label = itemLib.formatModLine(modLine)
-					if DrawStringCursorIndex(16, "VAR", label, 330, 10) < #label then
-						label = label:sub(1, DrawStringCursorIndex(16, "VAR", label, 310, 10)) .. "..."
+					local label = gameText.stat(line)
+					if readingSize(16) > 16 then
+						label = gameText.fitLabel(label, readingSize(16), 323)
+					elseif DrawStringCursorIndex(16, "VAR", label, 330, 10) < #label then
+						label = label:sub(1, DrawStringCursorIndex(16, "VAR", label, 310, 10) - 1) .. "..."
 					end
 					self.controls["displayItemCustomModifier"..i].label = label
-					self.controls["displayItemCustomModifierLabel"..i].label = modLine.crafted and " ^7Crafted:" or modLine.crucible and "^7Crucible:" or " ^7Custom:"
+					self.controls["displayItemCustomModifierLabel"..i].label = modLine.crafted and ui(" ^7Crafted:") or modLine.crucible and ui("^7Crucible:") or ui(" ^7Custom:")
 					self.controls["displayItemCustomModifierRemove"..i].onClick = function()
 						if index > #item.explicitModLines then
 							t_remove(item.crucibleModLines, index - #item.explicitModLines)
@@ -2617,7 +2663,7 @@ function ItemsTabClass:UpdateDisplayItemRangeLines()
 		wipeTable(self.controls.displayItemRangeLine.list)
 		for _, modLine in ipairs(self.displayItem.rangeLineList) do
 			if (modLine.modId and modLine.newModId) or modLine.range then
-				t_insert(self.controls.displayItemRangeLine.list, { modLine = modLine, label = modLine.line })
+				t_insert(self.controls.displayItemRangeLine.list, { modLine = modLine, label = gameText.stat(modLine.line, modLine.modId):gsub("\n", " ") })
 			end
 		end
 		self.controls.displayItemRangeLine.selIndex = 1
@@ -2764,10 +2810,10 @@ function ItemsTabClass:OpenItemSetManagePopup()
 	controls.sharedList = new("SharedItemSetListControl"):SharedItemSetListControl(nil, {155, 50, 300, 200}, self)
 	controls.setList.dragTargetList = { controls.sharedList }
 	controls.sharedList.dragTargetList = { controls.setList }
-	controls.close = new("ButtonControl"):ButtonControl(nil, {0, 260, 90, 20}, "Done", function()
+	controls.close = new("ButtonControl"):ButtonControl(nil, {0, 260, 90, 20}, ui("Done"), function()
 		main:ClosePopup()
 	end)
-	main:OpenPopup(630, 290, "Manage Item Sets", controls)
+	main:OpenPopup(630, 290, ui("Manage Item Sets"), controls)
 end
 
 -- Opens the item crafting popup
@@ -2821,21 +2867,23 @@ function ItemsTabClass:CraftItem()
 		item:BuildAndParseRaw()
 		return item
 	end
-	controls.rarityLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {50, 20, 0, 16}, "Rarity:")
+	controls.rarityLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {50, 20, 0, 16}, ui("Rarity:"))
 	controls.rarity = new("DropDownControl"):DropDownControl(nil, {-80, 20, 100, 18}, rarityDropList)
 	controls.rarity.selIndex = self.lastCraftRaritySel or 3
-	controls.title = new("EditControl"):EditControl(nil, {70, 20, 190, 18}, "", "Name")
+	controls.title = new("EditControl"):EditControl(nil, {70, 20, 190, 18}, "", ui("Name"))
 	controls.title.shown = function()
 		return controls.rarity.selIndex >= 3
 	end
-	controls.typeLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {50, 45, 0, 16}, "Type:")
+	controls.typeLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {50, 45, 0, 16}, ui("Type:"))
 	controls.type = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {55, 45, 295, 18}, self.build.data.itemBaseTypeList, function(index, value)
 		controls.base.list = self.build.data.itemBaseLists[self.build.data.itemBaseTypeList[index]]
 		controls.base.selIndex = 1
 	end)
 	controls.type.selIndex = self.lastCraftTypeSel or 1
-	controls.baseLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {50, 70, 0, 16}, "Base:")
+	controls.baseLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {50, 70, 0, 16}, ui("Base:"))
 	controls.base = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {55, 70, 200, 18}, self.build.data.itemBaseLists[self.build.data.itemBaseTypeList[controls.type.selIndex]])
+	controls.base.displayText = gameText.base
+	controls.type.displayText = ui
 	controls.base.selIndex = self.lastCraftBaseSel or 1
 	controls.base.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
@@ -2843,7 +2891,7 @@ function ItemsTabClass:CraftItem()
 			self:AddItemTooltip(tooltip, makeItem(value), nil, true)
 		end
 	end
-	controls.save = new("ButtonControl"):ButtonControl(nil, {-45, 100, 80, 20}, "Create", function()
+	controls.save = new("ButtonControl"):ButtonControl(nil, {-45, 100, 80, 20}, ui("Create"), function()
 		main:ClosePopup()
 		local item = makeItem(controls.base.list[controls.base.selIndex])
 		self:SetDisplayItem(item)
@@ -2854,10 +2902,10 @@ function ItemsTabClass:CraftItem()
 		self.lastCraftTypeSel = controls.type.selIndex
 		self.lastCraftBaseSel = controls.base.selIndex
 	end)
-	controls.cancel = new("ButtonControl"):ButtonControl(nil, {45, 100, 80, 20}, "Cancel", function()
+	controls.cancel = new("ButtonControl"):ButtonControl(nil, {45, 100, 80, 20}, ui("Cancel"), function()
 		main:ClosePopup()
 	end)
-	main:OpenPopup(370, 130, "Craft Item", controls)
+	main:OpenPopup(370, 130, ui("Craft Item"), controls)
 end
 
 -- Opens the item text editor popup
@@ -2881,7 +2929,7 @@ function ItemsTabClass:EditDisplayItemText(alsoAddItem)
 	end
 	controls.edit.font = "FIXED"
 	controls.edit.pasteFilter = sanitiseText
-	controls.save = new("ButtonControl"):ButtonControl(nil, {-45, 470, 80, 20}, self.displayItem and "Save" or "Create", function()
+	controls.save = new("ButtonControl"):ButtonControl(nil, {-45, 470, 80, 20}, self.displayItem and ui("Save") or ui("Create"), function()
 		local id = self.displayItem and self.displayItem.id
 		self:CreateDisplayItemFromRaw(buildRaw(), not self.displayItem)
 		self.displayItem.id = id
@@ -2900,19 +2948,19 @@ function ItemsTabClass:EditDisplayItemText(alsoAddItem)
 		if item.base then
 			self:AddItemTooltip(tooltip, item, nil, true)
 		else
-			tooltip:AddLine(14, "The item is invalid.")
-			tooltip:AddLine(14, "Check that the item's title and base name are in the correct format.")
-			tooltip:AddLine(14, "For Rare and Unique items, the first 2 lines must be the title and base name. E.g.:")
+			tooltip:AddLine(14, ui("The item is invalid."))
+			tooltip:AddLine(14, ui("Check that the item's title and base name are in the correct format."))
+			tooltip:AddLine(14, ui("For Rare and Unique items, the first 2 lines must be the title and base name. E.g.:"))
 			tooltip:AddLine(14, "Abberath's Horn")
 			tooltip:AddLine(14, "Goat's Horn")
-			tooltip:AddLine(14, "For Normal and Magic items, the base name must be somewhere in the first line. E.g.:")
+			tooltip:AddLine(14, ui("For Normal and Magic items, the base name must be somewhere in the first line. E.g.:"))
 			tooltip:AddLine(14, "Scholar's Platinum Kris of Joy")
 		end
 	end
-	controls.cancel = new("ButtonControl"):ButtonControl(nil, {45, 470, 80, 20}, "Cancel", function()
+	controls.cancel = new("ButtonControl"):ButtonControl(nil, {45, 470, 80, 20}, ui("Cancel"), function()
 		main:ClosePopup()
 	end)
-	main:OpenPopup(500, 500, self.displayItem and "Edit Item Text" or "Create Custom Item from Text", controls, nil, "edit")
+	main:OpenPopup(500, 500, self.displayItem and ui("Edit Item Text") or ui("Create Custom Item from Text"), controls, nil, "edit")
 end
 
 -- Opens the item enchanting popup
@@ -2975,7 +3023,7 @@ function ItemsTabClass:EnchantDisplayItem(enchantSlot)
 		wipeTable(enchantmentList)
 		local list = haveSkills and enchantments[skillList[controls.skill and controls.skill.selIndex or 1]] or enchantments
 		for _, enchantment in ipairs(list[enchantmentSourceList[controls.enchantmentSource and controls.enchantmentSource.selIndex or 1].name]) do
-			t_insert(enchantmentList, { label = enchantment, line = enchantment })
+			t_insert(enchantmentList, { label = gameText.stat(enchantment), line = enchantment })
 		end
 		setDefaultSortOrder()
 	end
@@ -3076,7 +3124,7 @@ function ItemsTabClass:EnchantDisplayItem(enchantSlot)
 		end
 	end
 	if haveSkills then
-		controls.skillLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {95, 20, 0, 16}, "^7Skill:")
+		controls.skillLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {95, 20, 0, 16}, ui("^7Skill:"))
 		controls.skill = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {100, 20, 180, 18}, skillList, function(index, value)
 			buildEnchantmentSourceList()
 			buildEnchantmentList()
@@ -3085,7 +3133,7 @@ function ItemsTabClass:EnchantDisplayItem(enchantSlot)
 				applySort(controls.sort.list[controls.sort.selIndex].stat, true)
 			end
 		end)
-		controls.allSkills = new("CheckBoxControl"):CheckBoxControl({"TOPLEFT",nil,"TOPLEFT"}, {350, 20, 18}, "All skills:", function(state)
+		controls.allSkills = new("CheckBoxControl"):CheckBoxControl({"TOPLEFT",nil,"TOPLEFT"}, {350, 20, 18}, ui("All skills:"), function(state)
 			buildSkillList(not state)
 			controls.skill:SetSel(1)
 			buildEnchantmentList()
@@ -3094,13 +3142,13 @@ function ItemsTabClass:EnchantDisplayItem(enchantSlot)
 				applySort(controls.sort.list[controls.sort.selIndex].stat, true)
 			end
 		end)
-		controls.allSkills.tooltipText = "Show all skills, not just those used by this build."
+		controls.allSkills.tooltipText = ui("Show all skills, not just those used by this build.")
 		if not next(skillsUsed) then
 			controls.allSkills.state = true
 			controls.allSkills.enabled = false
 		end
 	end
-	controls.enchantmentSourceLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {95, 45, 0, 16}, "^7Source:")
+	controls.enchantmentSourceLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {95, 45, 0, 16}, ui("^7Source:"))
 	controls.enchantmentSource = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {100, 45, 180, 18}, enchantmentSourceList, function(index, value)
 		buildEnchantmentList()
 		controls.enchantment:SetSel(m_min(controls.enchantment.selIndex, #enchantmentList))
@@ -3108,28 +3156,28 @@ function ItemsTabClass:EnchantDisplayItem(enchantSlot)
 			applySort(controls.sort.list[controls.sort.selIndex].stat, true)
 		end
 	end)
-	controls.sortLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {350, 45, 0, 16}, "^7Sort by:")
+	controls.sortLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {350, 45, 0, 16}, ui("^7Sort by:"))
 	controls.sort = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {355, 45, 240, 18}, sortList, function(index, value)
 		applySort(value.stat, true)
 	end)
-	controls.enchantmentLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {95, 70, 0, 16}, "^7Enchantment:")
+	controls.enchantmentLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {95, 70, 0, 16}, ui("^7Enchantment:"))
 	controls.enchantment = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {100, 70, 495, 18}, enchantmentList)
 	controls.enchantment.tooltipFunc = function(tooltip, mode, index)
 		tooltip:Clear()
 		self:AddItemTooltip(tooltip, enchantItem(index), self:GetComparisonSlotNameForItem(self.displayItem, true), true)
 	end
-	controls.save = new("ButtonControl"):ButtonControl(nil, {-88, 100, 80, 20}, "Enchant", function()
+	controls.save = new("ButtonControl"):ButtonControl(nil, {-88, 100, 80, 20}, ui("Enchant"), function()
 		self:SetDisplayItem(enchantItem())
 		main:ClosePopup()
 	end)
-	controls.remove = new("ButtonControl"):ButtonControl(nil, {0, 100, 80, 20}, "Remove", function()
+	controls.remove = new("ButtonControl"):ButtonControl(nil, {0, 100, 80, 20}, ui("Remove"), function()
 		self:SetDisplayItem(enchantItem(nil, true))
 		main:ClosePopup()
 	end)
-	controls.close = new("ButtonControl"):ButtonControl(nil, {88, 100, 80, 20}, "Cancel", function()
+	controls.close = new("ButtonControl"):ButtonControl(nil, {88, 100, 80, 20}, ui("Cancel"), function()
 		main:ClosePopup()
 	end)
-	main:OpenPopup(605, 130, "Enchant Item", controls)
+	main:OpenPopup(605, 130, ui("Enchant Item"), controls)
 end
 
 ---Gets the name of the anointed node on an item
@@ -3283,10 +3331,10 @@ function ItemsTabClass:AnointDisplayItem(enchantSlot)
 		tooltip:Clear()
 		self:AppendAnointTooltip(tooltip, controls.notableDB.selValue)
 	end
-	controls.close = new("ButtonControl"):ButtonControl({"TOPLEFT", controls.save, "TOPRIGHT" }, {10, 0, 80, 20}, "Cancel", function()
+	controls.close = new("ButtonControl"):ButtonControl({"TOPLEFT", controls.save, "TOPRIGHT" }, {10, 0, 80, 20}, ui("Cancel"), function()
 		main:ClosePopup()
 	end)
-	main:OpenPopup(380, 448, "Anoint Item", controls)
+	main:OpenPopup(380, 448, ui("Anoint Item"), controls)
 end
 
 -- Opens the item corrupting popup
@@ -3352,11 +3400,11 @@ function ItemsTabClass:CorruptDisplayItem()
 		local selfMod = control.selIndex and control.selIndex > 1 and control.list[control.selIndex].mod
 		local otherMod = other and other.selIndex and other.selIndex > 1 and other.list[other.selIndex].mod
 		wipeTable(control.list)
-		t_insert(control.list, { label = "None" })
+		t_insert(control.list, { label = ui("None") })
 		for _, entry in ipairs(implicitList[modType]) do
 			local mod = entry.mod
 			if not otherMod or mod.group ~= otherMod.group then
-				t_insert(control.list, { label = table.concat(mod, "/"), mod = mod })
+				t_insert(control.list, { label = gameText.lines(mod), mod = mod })
 			end
 		end
 		control:SelByValue(selfMod, "mod")
@@ -3376,11 +3424,11 @@ function ItemsTabClass:CorruptDisplayItem()
 			---@type DropDownControl
 			local control = controls[string.format("implicit%d", i)]
 			wipeTable(control.list)
-			t_insert(control.list, { label = "None" })
+			t_insert(control.list, { label = ui("None") })
 			for _, entry in ipairs(implicitList[modType]) do
 				local mod = entry.mod
 				if not selectedGroups[mod.group] or selectedGroups[mod.group].idx == i then
-					t_insert(control.list, { label = table.concat(mod, "/"), mod = mod })
+					t_insert(control.list, { label = gameText.lines(mod), mod = mod })
 				end
 			end
 		end
@@ -3523,7 +3571,7 @@ function ItemsTabClass:CorruptDisplayItem()
 			if itemLib.isModLineScalable(mod.line, modRange, mod.valueScalar) and item:CheckModLineVariant(mod) then
 				local function formatLabel(corruptedRange)
 					local line = itemLib.applyRange(mod.line, modRange, mod.valueScalar or 1, corruptedRange)
-					local lines = main:WrapString("^7" .. line, 16, 430)
+					local lines = main:WrapString("^7" .. gameText.stat(line), 16, 430)
 					return table.concat(lines, "\n"), #lines
 				end
 				controls["rollRangeValue" .. i] = new("LabelControl"):LabelControl({ "TOPLEFT", nil, "TOPLEFT" },
@@ -3558,7 +3606,7 @@ function ItemsTabClass:CorruptDisplayItem()
 		end
 		controls.implicitCannotBeChangedLabel.shown = implicitNum > 0 and not canChangeImplicits
 	end
-	controls.implicits = new("ButtonControl"):ButtonControl({ "TOPLEFT", nil, "TOPLEFT" }, { 5, 5, 80, 20 }, "Implicits",
+	controls.implicits = new("ButtonControl"):ButtonControl({ "TOPLEFT", nil, "TOPLEFT" }, { 5, 5, 80, 20 }, ui("Implicits"),
 		function()
 			local implicitNum = currentModType ~= "ScourgeUpside" and itemMaxCorruptImplicits or 4
 			local canChangeImplicits = currentModType ~= "Corrupted" or not self.displayItem.implicitsCannotBeChanged
@@ -3578,7 +3626,7 @@ function ItemsTabClass:CorruptDisplayItem()
 		return self.displayItem.rarity == "UNIQUE" or self.displayItem.rarity == "RELIC"
 	end
 	controls.rolls = new("ButtonControl"):ButtonControl({ "LEFT", controls.implicits, "RIGHT" }, { 5, 0, 80, 20 },
-		"Roll Ranges",
+		ui("Roll Ranges"),
 		function()
 			setImplicitControlsShown(0, false)
 			for _, i in ipairs(shownExplicits) do
@@ -3596,7 +3644,7 @@ function ItemsTabClass:CorruptDisplayItem()
 		return self.displayItem.rarity == "UNIQUE" or self.displayItem.rarity == "RELIC"
 	end
 	controls.sourceLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 95, 30, 0, 16 },
-		"^7Source:")
+		ui("^7Source:"))
 	controls.source = new("DropDownControl"):DropDownControl({ "TOPLEFT", nil, "TOPLEFT" }, { 100, 30, 150, 18 },
 		sourceList, function(index, value)
 			-- Clear selections without callbacks before the source changes; Implicit #5 has no Scourge pair.
@@ -3625,13 +3673,13 @@ function ItemsTabClass:CorruptDisplayItem()
 			end
 		end)
 	controls.source.enabled = #sourceList > 1
-	controls.sortLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {350, 20, 0, 16}, "^7Sort by:")
+	controls.sortLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {350, 20, 0, 16}, ui("^7Sort by:"))
 	controls.sort = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {355, 20, 240, 18}, sortList, function(index, value)
 		applySort(value.stat)
 	end)
 	local implicitRowSize = 20
 	local implicitYPos = 35
-	controls.implicitCannotBeChangedLabel = new("LabelControl"):LabelControl({ "TOPLEFT", nil, "TOPLEFT" }, { 20, implicitYPos + implicitRowSize, 0, 20 }, "^7This Items Implicits Cannot Be Changed")
+	controls.implicitCannotBeChangedLabel = new("LabelControl"):LabelControl({ "TOPLEFT", nil, "TOPLEFT" }, { 20, implicitYPos + implicitRowSize, 0, 20 }, ui("^7This Items Implicits Cannot Be Changed"))
 	controls.implicitCannotBeChangedLabel.shown = self.displayItem.implicitsCannotBeChanged
 	for i = 1, maxImplicitNum do
 		local controlName = "implicit" .. i
@@ -3641,8 +3689,8 @@ function ItemsTabClass:CorruptDisplayItem()
 		controls[controlName].tooltipFunc = function(tooltip, mode, index, value)
 			tooltip:Clear()
 			if mode ~= "OUT" and value and value.mod then
-				for _, line in ipairs(value.mod) do
-					tooltip:AddLine(16, "^7" .. line)
+				for _, row in ipairs(gameText.modEntries(value.mod)) do
+					tooltip:AddLine(readingSize(16), "^7" .. row.text)
 				end
 				self:AddModComparisonTooltip(tooltip, value.mod, true)
 			end
@@ -3671,7 +3719,7 @@ function ItemsTabClass:CorruptDisplayItem()
 			controls["implicit" .. i].selFunc()
 		end
 	end
-	controls.save = new("ButtonControl"):ButtonControl({ "BOTTOM", nil, "BOTTOM" }, { -45, -4, 80, 20 }, "Corrupt", function()
+	controls.save = new("ButtonControl"):ButtonControl({ "BOTTOM", nil, "BOTTOM" }, { -45, -4, 80, 20 }, ui("Corrupt"), function()
 		self:SetDisplayItem(corruptItem(controls.implicit1.shown))
 		main:ClosePopup()
 	end)
@@ -3679,10 +3727,10 @@ function ItemsTabClass:CorruptDisplayItem()
 		tooltip:Clear()
 		self:AddItemTooltip(tooltip, corruptItem(controls.implicit1.shown), self:GetComparisonSlotNameForItem(self.displayItem, true), false)
 	end
-	controls.close = new("ButtonControl"):ButtonControl({ "BOTTOM", nil, "BOTTOM" }, { 45, -4, 80, 20 }, "Cancel", function()
+	controls.close = new("ButtonControl"):ButtonControl({ "BOTTOM", nil, "BOTTOM" }, { 45, -4, 80, 20 }, ui("Cancel"), function()
 		main:ClosePopup()
 	end)
-	main:OpenPopup(605, 103 + 20 * itemMaxCorruptImplicits, "Corrupt Item", controls)
+	main:OpenPopup(605, 103 + 20 * itemMaxCorruptImplicits, ui("Corrupt Item"), controls)
 end
 
 local delveDropOnlyCategories = require("Data.DelveDropOnly")
@@ -3763,7 +3811,7 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 			for _, cat in ipairs(entry.categories) do
 				if base.type == cat or subTypeName == cat then
 					t_insert(modList, {
-						label = table.concat(mod, "/") .. " (" .. mod.type .. ")",
+						label = gameText.lines(mod) .. " (" .. ui(mod.type) .. ")",
 						mod = mod,
 						affixType = mod.type,
 						type = "custom",
@@ -3798,7 +3846,7 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 			for i, craft in ipairs(self.build.data.masterMods) do
 				if craft.types[self.displayItem.type] and not excludeGroups[craft.group] then
 					t_insert(modList, {
-						label = table.concat(craft, "/") .. " ^8(" .. craft.type .. ")",
+						label = gameText.lines(craft) .. " ^8(" .. ui(craft.type) .. ")",
 						mod = craft,
 						type = "crafted",
 						affixType = craft.type,
@@ -3819,7 +3867,7 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 				local mod = self.displayItem.affixes[modId]
 				if mod then
 					t_insert(modList, {
-						label = essence.name .. "   " .. "^8[" .. table.concat(mod, "/") .. "]" .. " (" .. mod.type .. ")",
+						label = gameText.base(essence.name) .. "   " .. "^8[" .. gameText.lines(mod) .. "]" .. " (" .. ui(mod.type) .. ")",
 						mod = mod,
 						type = "custom",
 						essence = essence,
@@ -3834,10 +3882,10 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 				end
 			end)
 		elseif sourceId == "PREFIX" or sourceId == "SUFFIX" then
-			for _, mod in pairs(self.displayItem.affixes) do
+			for modId, mod in pairs(self.displayItem.affixes) do
 				if sourceId:lower() == (mod.type and mod.type:lower()) and self.displayItem:GetModSpawnWeight(mod) > 0 then
 					t_insert(modList, {
-						label = mod.affix .. "   ^8[" .. table.concat(mod, "/") .. "]",
+						label = gameText.affix(mod.affix, modId) .. "   ^8[" .. gameText.lines(mod) .. "]",
 						mod = mod,
 						type = "custom",
 					})
@@ -3861,7 +3909,7 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 			for i, mod in pairs(self.build.data.veiledMods) do
 				if self.displayItem:GetModSpawnWeight(mod) > 0 then
 					t_insert(modList, {
-						label = table.concat(mod, "/") .. " (" .. mod.type .. ")",
+						label = gameText.lines(mod) .. " (" .. ui(mod.type) .. ")",
 						mod = mod,
 						affixType = mod.type,
 						type = "custom",
@@ -3886,7 +3934,7 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 			for i, mod in pairs(self.displayItem.affixes) do
 				if self.displayItem:CheckIfModIsDelve(mod) and self.displayItem:GetModSpawnWeight(mod) > 0 then
 					t_insert(modList, {
-						label = table.concat(mod, "/") .. " (" .. mod.type .. ")",
+						label = gameText.lines(mod) .. " (" .. ui(mod.type) .. ")",
 						mod = mod,
 						affixType = mod.type,
 						type = "custom",
@@ -3899,7 +3947,7 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 			for i, mod in pairs(self.build.data.necropolisMods) do
 				if self.displayItem:GetNecropolisModSpawnWeight(mod) > 0 then
 					t_insert(modList, {
-						label = table.concat(mod, "/") .. " (" .. mod.type .. ")",
+						label = gameText.lines(mod) .. " (" .. ui(mod.type) .. ")",
 						mod = mod,
 						affixType = mod.type,
 						type = "custom",
@@ -3911,7 +3959,7 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 		elseif sourceId == "BEASTCRAFT" then
 			for i, mod in pairs(self.build.data.beastCraft) do
 				t_insert(modList, {
-					label = table.concat(mod, "/") .. " (" .. mod.type .. ")",
+					label = gameText.lines(mod) .. " (" .. ui(mod.type) .. ")",
 					mod = mod,
 					affixType = mod.type,
 					type = "custom",
@@ -3924,24 +3972,24 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 	end
 	if self.displayItem.type ~= "Tincture" and self.displayItem.type ~= "Graft" then
 		if self.displayItem.type ~= "Jewel" then
-			t_insert(sourceList, { label = "Crafting Bench", sourceId = "MASTER" })
+			t_insert(sourceList, { label = ui("Crafting Bench"), sourceId = "MASTER" })
 		end
 		if self.displayItem.type ~= "Jewel" and self.displayItem.type ~= "Flask" and self.displayItem.type ~= "Graft" then
-			t_insert(sourceList, { label = "Essence", sourceId = "ESSENCE" })
-			t_insert(sourceList, { label = "Veiled", sourceId = "VEILED"})
-			t_insert(sourceList, { label = "Beastcraft", sourceId = "BEASTCRAFT" })
+			t_insert(sourceList, { label = ui("Essence"), sourceId = "ESSENCE" })
+			t_insert(sourceList, { label = ui("Veiled"), sourceId = "VEILED"})
+			t_insert(sourceList, { label = ui("Beastcraft"), sourceId = "BEASTCRAFT" })
 		end
 		if self.displayItem.type == "Helmet" or self.displayItem.type == "Body Armour" or self.displayItem.type == "Gloves" or self.displayItem.type == "Boots" then
-			t_insert(sourceList, { label = "Necropolis", sourceId = "NECROPOLIS"})
+			t_insert(sourceList, { label = ui("Necropolis"), sourceId = "NECROPOLIS"})
 		end
 		if not self.displayItem.clusterJewel and self.displayItem.type ~= "Flask" and self.displayItem.type ~= "Graft" then
-			t_insert(sourceList, { label = "Fossil", sourceId = "FOSSIL" })
-			t_insert(sourceList, { label = "Delve Drop-restricted", sourceId = "DELVE" })
-			t_insert(sourceList, { label = "Incursion Drop-restricted", sourceId = "INCURSION" })
+			t_insert(sourceList, { label = ui("Fossil"), sourceId = "FOSSIL" })
+			t_insert(sourceList, { label = ui("Delve Drop-restricted"), sourceId = "DELVE" })
+			t_insert(sourceList, { label = ui("Incursion Drop-restricted"), sourceId = "INCURSION" })
 		end
 		if not self.displayItem.crafted then
-			t_insert(sourceList, { label = "Prefix", sourceId = "PREFIX" })
-			t_insert(sourceList, { label = "Suffix", sourceId = "SUFFIX" })
+			t_insert(sourceList, { label = ui("Prefix"), sourceId = "PREFIX" })
+			t_insert(sourceList, { label = ui("Suffix"), sourceId = "SUFFIX" })
 		end
 	end
 	if self.displayItem.rareLikeUnique then
@@ -3969,7 +4017,7 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 			i = i + 1
 		end
 	end
-	t_insert(sourceList, { label = "Custom", sourceId = "CUSTOM" })
+	t_insert(sourceList, { label = ui("Custom"), sourceId = "CUSTOM" })
 	buildMods(sourceList[1].sourceId)
 	local function addModifier()
 		local item = new("Item"):Item(self.displayItem:BuildRaw())
@@ -3990,7 +4038,7 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 		item:BuildAndParseRaw()
 		return item
 	end
-	controls.sourceLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {95, 20, 0, 16}, "^7Source:")
+	controls.sourceLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {95, 20, 0, 16}, ui("^7Source:"))
 	controls.source = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {100, 20, 150, 18}, sourceList, function(index, value)
 		buildMods(value.sourceId)
 		controls.modSelect:SetSel(1)
@@ -3999,7 +4047,7 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 		end
 	end)
 	controls.source.enabled = #sourceList > 1
-	controls.sortLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {350, 20, 0, 16}, "^7Sort by:")
+	controls.sortLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {350, 20, 0, 16}, ui("^7Sort by:"))
 	controls.sortLabel.shown = function()
 		return sourceList[controls.source.selIndex].sourceId ~= "CUSTOM"
 	end
@@ -4009,16 +4057,19 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 	controls.sort.shown = function()
 		return sourceList[controls.source.selIndex].sourceId ~= "CUSTOM"
 	end
-	controls.modSelectLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {95, 45, 0, 16}, "^7Modifier:")
-	controls.modSelect = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {100, 45, 600, 18}, modList)
+	controls.modSelectLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {95, 45, 0, 16}, ui("^7Modifier:"))
+	controls.modSelect = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {100, 45, 600, readingSize(18)}, modList)
+	controls.modSelect.fitLabel = gameText.fitLabel
+	controls.modSelect.localizedSearch = gameText.search
 	controls.modSelect.shown = function()
 		return sourceList[controls.source.selIndex].sourceId ~= "CUSTOM"
 	end
 	controls.modSelect.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
+		tooltip.maxWidth = 500
 		if mode ~= "OUT" and value then
-			for _, line in ipairs(value.mod) do
-				tooltip:AddLine(16, "^7"..line)
+			for _, row in ipairs(gameText.modEntries(value.mod)) do
+				tooltip:AddLine(readingSize(16), "^7" .. row.text)
 			end
 			self:AddModComparisonTooltip(tooltip, value.mod)
 		end
@@ -4027,7 +4078,7 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 	controls.custom.shown = function()
 		return sourceList[controls.source.selIndex].sourceId == "CUSTOM"
 	end
-	controls.save = new("ButtonControl"):ButtonControl(nil, {-45, 75, 80, 20}, "Add", function()
+	controls.save = new("ButtonControl"):ButtonControl(nil, {-45, 75, 80, 20}, ui("Add"), function()
 		self:SetDisplayItem(addModifier())
 		main:ClosePopup()
 	end)
@@ -4035,10 +4086,10 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 		tooltip:Clear()
 		self:AddItemTooltip(tooltip, addModifier(), self:GetComparisonSlotNameForItem(self.displayItem, true))
 	end
-	controls.close = new("ButtonControl"):ButtonControl(nil, {45, 75, 80, 20}, "Cancel", function()
+	controls.close = new("ButtonControl"):ButtonControl(nil, {45, 75, 80, 20}, ui("Cancel"), function()
 		main:ClosePopup()
 	end)
-	main:OpenPopup(710, 105, "Add Modifier to Item", controls, "save", sourceList[controls.source.selIndex].sourceId == "CUSTOM" and "custom")
+	main:OpenPopup(710, 105, ui("Add Modifier to Item"), controls, "save", sourceList[controls.source.selIndex].sourceId == "CUSTOM" and "custom")
 end
 
 -- Opens the crucible modifier popup
@@ -4051,7 +4102,7 @@ function ItemsTabClass:AddCrucibleModifierToDisplayItem()
 		for index, line in ipairs(mod) do
 			label[index] = checkLineForAllocates(line, self.build.spec.nodes)
 		end
-		return table.concat(label, "/")
+		return gameText.lines(label)
 	end
 	local function buildCrucibleMods()
 		for i, mod in pairs(self.build.data.crucible) do
@@ -4069,7 +4120,7 @@ function ItemsTabClass:AddCrucibleModifierToDisplayItem()
 				end
 				for _, location in ipairs(mod.nodeLocation) do
 					t_insert(modList[location], {
-						label = getLabelFromMod(mod) .. " - Tier: " .. mod.tier,
+						label = getLabelFromMod(mod) .. ui(" - Tier: ") .. mod.tier,
 						mod = mod,
 						affixType = mod.type,
 						type = "crucible",
@@ -4123,8 +4174,12 @@ function ItemsTabClass:AddCrucibleModifierToDisplayItem()
 		controls["modSelectNode"..i].tooltipFunc = function(tooltip, mode, index, value)
 			tooltip:Clear()
 			if mode ~= "OUT" and value and value ~= "None" then
-				for _, line in ipairs(value.mod) do
-					tooltip:AddLine(16, "^7"..checkLineForAllocates(line, self.build.spec.nodes))
+				local described = {}
+				for index, line in ipairs(value.mod) do
+					described[index] = checkLineForAllocates(line, self.build.spec.nodes)
+				end
+				for _, row in ipairs(gameText.modEntries(described)) do
+					tooltip:AddLine(16, "^7"..row.text)
 				end
 				self:AddModComparisonTooltip(tooltip, value.mod)
 			end
@@ -4139,7 +4194,7 @@ function ItemsTabClass:AddCrucibleModifierToDisplayItem()
 			end
 		end
 	end
-	controls.save = new("ButtonControl"):ButtonControl(nil, {-45, 157, 80, 20}, "Add", function()
+	controls.save = new("ButtonControl"):ButtonControl(nil, {-45, 157, 80, 20}, ui("Add"), function()
 		self:SetDisplayItem(addModifier())
 		main:ClosePopup()
 	end)
@@ -4147,10 +4202,10 @@ function ItemsTabClass:AddCrucibleModifierToDisplayItem()
 		tooltip:Clear()
 		self:AddItemTooltip(tooltip, addModifier(), self:GetComparisonSlotNameForItem(self.displayItem, true))
 	end
-	controls.close = new("ButtonControl"):ButtonControl(nil, {45, 157, 80, 20}, "Cancel", function()
+	controls.close = new("ButtonControl"):ButtonControl(nil, {45, 157, 80, 20}, ui("Cancel"), function()
 		main:ClosePopup()
 	end)
-	main:OpenPopup(710, 185, "Add Crucible Modifier to Item", controls, "save")
+	main:OpenPopup(710, 185, ui("Add Crucible Modifier to Item"), controls, "save")
 end
 
 
@@ -4405,16 +4460,16 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 	if not item.base or not item.baseName then
 		tooltip:AddLine(fontSizeTitle, rarityCode..(item.title or item.name or "Unknown Item"), "FONTIN SC")
 		tooltip:AddSeparator(30)
-		tooltip:AddLine(fontSizeTitle, colorCodes.NEGATIVE.."Item base is not supported by the current version.", "FONTIN SC")
+		tooltip:AddLine(fontSizeTitle, colorCodes.NEGATIVE..ui("Item base is not supported by the current version."), "FONTIN SC")
 		return
 	end
 	self:SetTooltipHeaderInfluence(tooltip, item)
 	-- Item name
 	if item.title then
-		tooltip:AddLine(fontSizeTitle, rarityCode..item.title, "FONTIN SC")
-		tooltip:AddLine(fontSizeTitle, rarityCode..item.baseName:gsub(" %(.+%)",""),"FONTIN SC")
+		tooltip:AddLine(fontSizeTitle, rarityCode..((item.rarity == "UNIQUE" or item.rarity == "RELIC") and gameText.base(item.title) or item.title), "FONTIN SC")
+		tooltip:AddLine(fontSizeTitle, rarityCode..gameText.base((item.baseName:gsub(" %(.+%)",""))),"FONTIN SC")
 	else
-		tooltip:AddLine(fontSizeTitle, rarityCode..item.namePrefix..item.baseName:gsub(" %(.+%)","")..item.nameSuffix, "FONTIN SC")
+		tooltip:AddLine(fontSizeTitle, rarityCode..gameText.item(item), "FONTIN SC")
 	end
 	for _, curInfluenceInfo in ipairs(influenceInfo) do
 		if item[curInfluenceInfo.key] and not main.showFlavourText then
@@ -4422,10 +4477,10 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 		end
 	end
 	if item.fractured and not main.showFlavourText then
-		tooltip:AddLine(fontSizeBig, colorCodes.FRACTURED.."Fractured Item")
+		tooltip:AddLine(fontSizeBig, colorCodes.FRACTURED..ui("Fractured Item"))
 	end
 	if item.synthesised and not main.showFlavourText then
-		tooltip:AddLine(fontSizeBig, colorCodes.CRAFTED.."Synthesised Item")
+		tooltip:AddLine(fontSizeBig, colorCodes.CRAFTED..ui("Synthesised Item"))
 	end
 	tooltip:AddSeparator(10)
 
@@ -4433,7 +4488,7 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 	if dbMode then
 		if item.usesVariantGroups then
 			if item.versionList and item.selectedVersion then
-				tooltip:AddLine(fontSizeBig, "^xFFFF30Version: " .. item.versionList[item.selectedVersion], "FONTIN SC")
+				tooltip:AddLine(fontSizeBig, ui("^xFFFF30Version: ") .. item.versionList[item.selectedVersion], "FONTIN SC")
 			end
 			local selectedVariants = { }
 			for groupId in pairsSortByKey(item.variantGroups) do
@@ -4443,23 +4498,23 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 				end
 			end
 			if #selectedVariants > 0 then
-				tooltip:AddLine(fontSizeBig, "^xFFFF30Variants: " .. table.concat(selectedVariants, ", "), "FONTIN SC")
+				tooltip:AddLine(fontSizeBig, ui("^xFFFF30Variants: ") .. table.concat(selectedVariants, ", "), "FONTIN SC")
 			end
 		elseif item.variantList then
 			if #item.variantList == 1 then
-				tooltip:AddLine(fontSizeBig, "^xFFFF30Variant: "..item.variantList[1], "FONTIN SC")
+				tooltip:AddLine(fontSizeBig, ui("^xFFFF30Variant: ")..item.variantList[1], "FONTIN SC")
 			else
-				tooltip:AddLine(fontSizeBig, "^xFFFF30Variant: "..item.variantList[item.variant].." ("..#item.variantList.." variants)", "FONTIN SC")
+				tooltip:AddLine(fontSizeBig, ui("^xFFFF30Variant: ")..item.variantList[item.variant].." ("..#item.variantList..ui(" variants)"), "FONTIN SC")
 			end
 		end
 		if item.league then
-			tooltip:AddLine(fontSizeBig, "^xFF5555Exclusive to: "..item.league, "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, ui("^xFF5555Exclusive to: ")..item.league, "FONTIN SC")
 		end
 		if item.unreleased then
-			tooltip:AddLine(fontSizeBig, colorCodes.NEGATIVE.."Not yet available", "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, colorCodes.NEGATIVE..ui("Not yet available"), "FONTIN SC")
 		end
 		if item.source then
-			tooltip:AddLine(fontSizeBig, colorCodes.SOURCE.."Source: "..self:FormatItemSource(item.source), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, colorCodes.SOURCE..ui("Source: ")..self:FormatItemSource(item.source), "FONTIN SC")
 		end
 		if item.upgradePaths then
 			for _, path in ipairs(item.upgradePaths) do
@@ -4475,102 +4530,102 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 	if base.weapon then
 		-- Weapon-specific info
 		local weaponData = item.weaponData[slotNum]
-		tooltip:AddLine(fontSizeBig, s_format("^x7F7F7F%s", self.build.data.weaponTypeInfo[base.type].label or base.subType or base.type), "FONTIN SC")
+		tooltip:AddLine(fontSizeBig, s_format("^x7F7F7F%s", ui(self.build.data.weaponTypeInfo[base.type].label or base.subType or base.type)), "FONTIN SC")
 		if item.quality > 0 then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FQuality: "..colorCodes.MAGIC.."+%d%%", item.quality), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FQuality: ")..colorCodes.MAGIC.."+%d%%", item.quality), "FONTIN SC")
 		end
 		local totalDamageTypes = 0
 		if weaponData.PhysicalDPS then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FPhysical Damage: "..colorCodes.MAGIC.."%d-%d (%.1f DPS)", weaponData.PhysicalMin, weaponData.PhysicalMax, weaponData.PhysicalDPS), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FPhysical Damage: ")..colorCodes.MAGIC.."%d-%d (%.1f DPS)", weaponData.PhysicalMin, weaponData.PhysicalMax, weaponData.PhysicalDPS), "FONTIN SC")
 			totalDamageTypes = totalDamageTypes + 1
 		end
 		if weaponData.ElementalDPS then
 			local elemLine
 			for _, var in ipairs({"Fire","Cold","Lightning"}) do
 				if weaponData[var.."DPS"] then
-					elemLine = elemLine and elemLine.."^x7F7F7F, " or "^x7F7F7FElemental Damage: "
+					elemLine = elemLine and elemLine.."^x7F7F7F, " or ui("^x7F7F7FElemental Damage: ")
 					elemLine = elemLine..s_format("%s%d-%d", colorCodes[var:upper()], weaponData[var.."Min"], weaponData[var.."Max"])
 				end
 			end
 			tooltip:AddLine(fontSizeBig, elemLine, "FONTIN SC")
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FElemental DPS: "..colorCodes.MAGIC.."%.1f", weaponData.ElementalDPS), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FElemental DPS: ")..colorCodes.MAGIC.."%.1f", weaponData.ElementalDPS), "FONTIN SC")
 			totalDamageTypes = totalDamageTypes + 1
 		end
 		if weaponData.ChaosDPS then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FChaos Damage: "..colorCodes.CHAOS.."%d-%d "..colorCodes.MAGIC.."(%.1f DPS)", weaponData.ChaosMin, weaponData.ChaosMax, weaponData.ChaosDPS), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FChaos Damage: ")..colorCodes.CHAOS.."%d-%d "..colorCodes.MAGIC.."(%.1f DPS)", weaponData.ChaosMin, weaponData.ChaosMax, weaponData.ChaosDPS), "FONTIN SC")
 			totalDamageTypes = totalDamageTypes + 1
 		end
 		if totalDamageTypes > 1 then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FTotal DPS: "..colorCodes.MAGIC.."%.1f", weaponData.TotalDPS), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FTotal DPS: ")..colorCodes.MAGIC.."%.1f", weaponData.TotalDPS), "FONTIN SC")
 		end
-		tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FCritical Strike Chance: %s%.2f%%", main:StatColor(weaponData.CritChance, base.weapon.CritChanceBase), weaponData.CritChance), "FONTIN SC")
-		tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FAttacks per Second: %s%.2f", main:StatColor(weaponData.AttackRate, base.weapon.AttackRateBase), weaponData.AttackRate), "FONTIN SC")
+		tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FCritical Strike Chance: %s%.2f%%"), main:StatColor(weaponData.CritChance, base.weapon.CritChanceBase), weaponData.CritChance), "FONTIN SC")
+		tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FAttacks per Second: %s%.2f"), main:StatColor(weaponData.AttackRate, base.weapon.AttackRateBase), weaponData.AttackRate), "FONTIN SC")
 		if weaponData.range < 120 then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FWeapon Range: %s%.1f ^x7F7F7Fmetres", main:StatColor(weaponData.range, base.weapon.Range), weaponData.range / 10), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FWeapon Range: %s%.1f ^x7F7F7Fmetres"), main:StatColor(weaponData.range, base.weapon.Range), weaponData.range / 10), "FONTIN SC")
 		end
 	elseif base.armour then
 		-- Armour-specific info
 		local armourData = item.armourData
 		if item.quality > 0 then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FQuality: "..colorCodes.MAGIC.."+%d%%", item.quality), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FQuality: ")..colorCodes.MAGIC.."+%d%%", item.quality), "FONTIN SC")
 		end
 		if base.armour.BlockChance and armourData.BlockChance > 0 then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FChance to Block: %s%d%%", main:StatColor(armourData.BlockChance, base.armour.BlockChance), armourData.BlockChance), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FChance to Block: %s%d%%"), main:StatColor(armourData.BlockChance, base.armour.BlockChance), armourData.BlockChance), "FONTIN SC")
 		end
 		if armourData.Armour > 0 then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FArmour: %s%d", main:StatColor(armourData.Armour, armourData.ArmourBase), armourData.Armour), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FArmour: %s%d"), main:StatColor(armourData.Armour, armourData.ArmourBase), armourData.Armour), "FONTIN SC")
 		end
 		if armourData.Evasion > 0 then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FEvasion Rating: %s%d", main:StatColor(armourData.Evasion, armourData.EvasionBase), armourData.Evasion), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FEvasion Rating: %s%d"), main:StatColor(armourData.Evasion, armourData.EvasionBase), armourData.Evasion), "FONTIN SC")
 		end
 		if armourData.EnergyShield > 0 then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FEnergy Shield: %s%d", main:StatColor(armourData.EnergyShield, armourData.EnergyShieldBase), armourData.EnergyShield), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FEnergy Shield: %s%d"), main:StatColor(armourData.EnergyShield, armourData.EnergyShieldBase), armourData.EnergyShield), "FONTIN SC")
 		end
 		if armourData.Ward > 0 then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FWard: %s%d", main:StatColor(armourData.Ward, armourData.WardBase), armourData.Ward), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FWard: %s%d"), main:StatColor(armourData.Ward, armourData.WardBase), armourData.Ward), "FONTIN SC")
 		end
 	elseif base.flask then
 		-- Flask-specific info
 		local flaskData = item.flaskData
 		if item.quality > 0 then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FQuality: "..colorCodes.MAGIC.."+%d%%", item.quality), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FQuality: ")..colorCodes.MAGIC.."+%d%%", item.quality), "FONTIN SC")
 		end
 		if flaskData.lifeTotal then
 			if flaskData.lifeGradual ~= 0 then
-				tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FRecovers %s%d ^x7F7F7FLife over %s%.1f0 ^x7F7F7FSeconds",
+				tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FRecovers %s%d ^x7F7F7FLife over %s%.1f0 ^x7F7F7FSeconds"),
 					main:StatColor(flaskData.lifeTotal, base.flask.life), flaskData.lifeGradual,
 					main:StatColor(flaskData.duration, base.flask.duration), flaskData.duration
 					), "FONTIN SC")
 			end
 			if flaskData.lifeInstant ~= 0 then
-				tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FRecovers %s%d ^x7F7F7FLife instantly", main:StatColor(flaskData.lifeTotal, base.flask.life), flaskData.lifeInstant), "FONTIN SC")
+				tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FRecovers %s%d ^x7F7F7FLife instantly"), main:StatColor(flaskData.lifeTotal, base.flask.life), flaskData.lifeInstant), "FONTIN SC")
 			end
 		end
 		if flaskData.manaTotal then
 			if flaskData.manaGradual ~= 0 then
-				tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FRecovers %s%d ^x7F7F7FMana over %s%.1f0 ^x7F7F7FSeconds",
+				tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FRecovers %s%d ^x7F7F7FMana over %s%.1f0 ^x7F7F7FSeconds"),
 					main:StatColor(flaskData.manaTotal, base.flask.mana), flaskData.manaGradual,
 					main:StatColor(flaskData.duration, base.flask.duration), flaskData.duration
 					), "FONTIN SC")
 			end
 			if flaskData.manaInstant ~= 0 then
-				tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FRecovers %s%d ^x7F7F7FMana instantly", main:StatColor(flaskData.manaTotal, base.flask.mana), flaskData.manaInstant), "FONTIN SC")
+				tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FRecovers %s%d ^x7F7F7FMana instantly"), main:StatColor(flaskData.manaTotal, base.flask.mana), flaskData.manaInstant), "FONTIN SC")
 			end
 		end
 		if not flaskData.lifeTotal and not flaskData.manaTotal then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FLasts %s%.2f ^x7F7F7FSeconds", main:StatColor(flaskData.duration, base.flask.duration), flaskData.duration), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FLasts %s%.2f ^x7F7F7FSeconds"), main:StatColor(flaskData.duration, base.flask.duration), flaskData.duration), "FONTIN SC")
 		end
-		tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FConsumes %s%d ^x7F7F7Fof %s%d ^x7F7F7FCharges on use",
+		tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FConsumes %s%d ^x7F7F7Fof %s%d ^x7F7F7FCharges on use"),
 			main:StatColor(flaskData.chargesUsed, base.flask.chargesUsed), flaskData.chargesUsed,
 			main:StatColor(flaskData.chargesMax, base.flask.chargesMax), flaskData.chargesMax
 		), "FONTIN SC")
 		for _, modLine in pairs(item.buffModLines) do
 			if modLine.extra then
-				local line = colorCodes.UNSUPPORTED..modLine.line
+				local line = colorCodes.UNSUPPORTED..gameText.stat(modLine.line)
 				line = main.notSupportedModTooltips and (line .. main.notSupportedTooltipText) or line
 				tooltip:AddLine(fontSizeBig, line, "FONTIN SC")
 			else
-				tooltip:AddLine(fontSizeBig, colorCodes.MAGIC..modLine.line, "FONTIN SC")
+				tooltip:AddLine(readingSize(fontSizeBig), colorCodes.MAGIC..gameText.stat(modLine.line), "FONTIN SC")
 			end
 		end
 	elseif base.tincture then
@@ -4578,18 +4633,18 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 		local tinctureData = item.tinctureData
 
 		if item.quality and item.quality > 0 then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FQuality: "..colorCodes.MAGIC.."+%d%%", item.quality), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FQuality: ")..colorCodes.MAGIC.."+%d%%", item.quality), "FONTIN SC")
 		end
 
-		tooltip:AddLine(fontSizeBig, s_format("^x7F7F7FInflicts Mana Burn every %s%.2f ^x7F7F7FSeconds", main:StatColor(tinctureData.manaBurn, base.tincture.manaBurn), tinctureData.manaBurn), "FONTIN SC")
-		tooltip:AddLine(fontSizeBig, s_format("^x7F7F7F%s%.2f ^x7F7F7FSecond Cooldown When Deactivated", main:StatColor(tinctureData.cooldown, base.tincture.cooldown), tinctureData.cooldown), "FONTIN SC")
+		tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7FInflicts Mana Burn every %s%.2f ^x7F7F7FSeconds"), main:StatColor(tinctureData.manaBurn, base.tincture.manaBurn), tinctureData.manaBurn), "FONTIN SC")
+		tooltip:AddLine(fontSizeBig, s_format(ui("^x7F7F7F%s%.2f ^x7F7F7FSecond Cooldown When Deactivated"), main:StatColor(tinctureData.cooldown, base.tincture.cooldown), tinctureData.cooldown), "FONTIN SC")
 		for _, modLine in pairs(item.buffModLines) do
 			if modLine.extra then
-				local line = colorCodes.UNSUPPORTED..modLine.line
+				local line = colorCodes.UNSUPPORTED..gameText.stat(modLine.line)
 				line = main.notSupportedModTooltips and (line .. main.notSupportedTooltipText) or line
 				tooltip:AddLine(fontSizeBig, line, "FONTIN SC")
 			else
-				tooltip:AddLine(fontSizeBig, colorCodes.MAGIC..modLine.line, "FONTIN SC")
+				tooltip:AddLine(readingSize(fontSizeBig), colorCodes.MAGIC..gameText.stat(modLine.line), "FONTIN SC")
 			end
 		end
 	elseif base.type == "Viscera" then
@@ -4604,13 +4659,13 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 	elseif item.type == "Jewel" then
 		-- Jewel-specific info
 		if item.limit then
-			tooltip:AddLine(fontSizeBig, "^x7F7F7FLimited to: ^7"..item.limit, "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, ui("^x7F7F7FLimited to: ^7")..item.limit, "FONTIN SC")
 		end
 		if item.classRestriction then
-			tooltip:AddLine(fontSizeBig, "^x7F7F7FRequires Class "..(self.build.spec.curClassName == item.classRestriction and colorCodes.POSITIVE or colorCodes.NEGATIVE)..item.classRestriction, "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, ui("^x7F7F7FRequires Class ")..(self.build.spec.curClassName == item.classRestriction and colorCodes.POSITIVE or colorCodes.NEGATIVE)..ui(item.classRestriction), "FONTIN SC")
 		end
 		if item.jewelRadiusLabel then
-			tooltip:AddLine(fontSizeBig, "^x7F7F7FRadius: ^7"..item.jewelRadiusLabel, "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, ui("^x7F7F7FRadius: ^7")..item.jewelRadiusLabel, "FONTIN SC")
 		end
 		if item.jewelRadiusData and slot and item.jewelRadiusData[slot.nodeId] then
 			local radiusData = item.jewelRadiusData[slot.nodeId]
@@ -4622,7 +4677,7 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 				end
 			end
 			if line then
-				tooltip:AddLine(fontSizeBig, "^x7F7F7FAttributes in Radius: "..line, "FONTIN SC")
+				tooltip:AddLine(fontSizeBig, ui("^x7F7F7FAttributes in Radius: ")..line, "FONTIN SC")
 			end
 		end
 	end
@@ -4633,21 +4688,21 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 
 	if #item.sockets > 0 then
 		local line = self:GetSocketDescriptionLine(item)
-		tooltip:AddLine(fontSizeBig, "^x7F7F7FSockets: "..line, "FONTIN SC")
+		tooltip:AddLine(fontSizeBig, ui("^x7F7F7FSockets: ")..line, "FONTIN SC")
 	end
 
 	if item.talismanTier then
-		tooltip:AddLine(fontSizeBig, "^x7F7F7FTalisman Tier ^xFFFFFF"..item.talismanTier, "FONTIN SC")
+		tooltip:AddLine(fontSizeBig, ui("^x7F7F7FTalisman Tier ^xFFFFFF")..item.talismanTier, "FONTIN SC")
 		tooltip:AddSeparator(10)
 	end
 	if item.memoryStrands then
 		if main.showFlavourText then tooltip:AddLine(5, "") end
-		tooltip:AddLine(fontSizeBig, colorCodes.MEMORY .. s_format("Memory Strands: ^7%d", item.memoryStrands), "FONTIN SC", nil, "Assets/memorybg.png")
+		tooltip:AddLine(fontSizeBig, colorCodes.MEMORY .. s_format(ui("Memory Strands: ^7%d"), item.memoryStrands), "FONTIN SC", nil, "Assets/memorybg.png")
 		if main.showFlavourText then tooltip:AddLine(5, "") end
 	end
 	if item.intangibility then
 		if main.showFlavourText then tooltip:AddLine(5, "") end
-		tooltip:AddLine(fontSizeBig, colorCodes.INTANGIBILITY .. s_format("Intangibility: ^7%d%%", item.intangibility), "FONTIN SC", nil, "Assets/intangibilitybg.png")
+		tooltip:AddLine(fontSizeBig, colorCodes.INTANGIBILITY .. s_format(ui("Intangibility: ^7%d%%"), item.intangibility), "FONTIN SC", nil, "Assets/intangibilitybg.png")
 		if main.showFlavourText then tooltip:AddLine(5, "") end
 	end
 	tooltip:AddSeparator(10)
@@ -4657,18 +4712,40 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 		item.requirements.str or 0, item.requirements.dex or 0, item.requirements.int or 0)
 
 	-- Modifiers
+	local localizedUnique = (item.rarity == "UNIQUE" or item.rarity == "RELIC") and gameText.identityStat
+	local blockSize = localizedUnique and gameText.hasUniqueBlocks(item.title)
 	for _, modList in ipairs{item.enchantModLines, item.scourgeModLines, item.implicitModLines, item.explicitModLines, item.crucibleModLines} do
 		if modList[1] then
-			for _, modLine in ipairs(modList) do
+			local index = 1
+			while index <= #modList do
+				local modLine = modList[index]
 				local variantCount = item:GetModLineVariantCount(modLine)
 				if variantCount > 0 then
-					local formattedModLine = itemLib.formatModLine(modLine, dbMode)
-					if formattedModLine then
+					local formatted, annotation = itemLib.formatModLine(modLine, dbMode, localizedUnique)
+					if formatted then
+						local official
+						if blockSize and modList == item.explicitModLines then
+							local finish, _, blockAnnotation
+							official, finish, _, blockAnnotation = gameText.uniqueBlock(item.title, modList, index, blockSize, function(row)
+								if row == modLine then return formatted, annotation end
+								if variantCount == item:GetModLineVariantCount(row) then
+									return itemLib.formatModLine(row, dbMode, true)
+								end
+							end)
+							if official then
+								index, annotation = finish, blockAnnotation
+							end
+						end
+						if localizedUnique and not official then
+							official = gameText.identityStat("unique", item.title, modLine.line, formatted)
+						end
+						local label = (official or gameText.stat(formatted, modLine.modId)) .. (annotation or "")
 						for _ = 1, variantCount do
-							tooltip:AddLine(fontSizeBig, formattedModLine, "FONTIN SC", modLine)
+							tooltip:AddLine(readingSize(fontSizeBig), label, "FONTIN SC", modLine)
 						end
 					end
 				end
+				index = index + 1
 			end
 			tooltip:AddSeparator(10)
 		end
@@ -4681,18 +4758,18 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 			for _, name in ipairs(item.jewelData.clusterJewelNotables) do
 				local node = self.build.spec.tree.clusterNodeMap[name]
 				if node then
-					tooltip:AddLine(fontSizeBig, colorCodes.MAGIC .. node.dn, "FONTIN SC")
+					tooltip:AddLine(fontSizeBig, colorCodes.MAGIC .. gameText.passive(node.dn), "FONTIN SC")
 					for _, stat in ipairs(node.sd) do
-						tooltip:AddLine(fontSizeBig, "^x7F7F7F"..stat, "FONTIN SC")
+						tooltip:AddLine(fontSizeBig, "^x7F7F7F"..gameText.stat(stat), "FONTIN SC")
 					end
 				end
 			end
 		elseif item.jewelData.clusterJewelKeystone then
 			local node = self.build.spec.tree.clusterNodeMap[item.jewelData.clusterJewelKeystone]
 			if node then
-				tooltip:AddLine(fontSizeBig, colorCodes.MAGIC .. node.dn, "FONTIN SC")
+				tooltip:AddLine(fontSizeBig, colorCodes.MAGIC .. gameText.passive(node.dn), "FONTIN SC")
 				for _, stat in ipairs(node.sd) do
-					tooltip:AddLine(fontSizeBig, "^x7F7F7F"..stat, "FONTIN SC")
+					tooltip:AddLine(fontSizeBig, "^x7F7F7F"..gameText.stat(stat), "FONTIN SC")
 				end
 			end
 		end
@@ -4705,13 +4782,13 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 			tooltip:AddSeparator(10)
 		end
 		if item.split then
-			tooltip:AddLine(fontSizeBig, colorCodes.NEGATIVE.."Split", "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, colorCodes.NEGATIVE..ui("Split"), "FONTIN SC")
 		end
 		if item.mirrored then
-			tooltip:AddLine(fontSizeBig, colorCodes.NEGATIVE.."Mirrored", "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, colorCodes.NEGATIVE..ui("Mirrored"), "FONTIN SC")
 		end
 		if item.corrupted then
-			tooltip:AddLine(fontSizeBig, colorCodes.NEGATIVE.."Corrupted", "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, colorCodes.NEGATIVE..ui("Corrupted"), "FONTIN SC")
 		end
 		tooltip:AddSeparator(14)
 	end
@@ -5051,7 +5128,7 @@ function ItemsTabClass:AddItemStatDifferences(tooltip, item, base, slot)
 		end
 
 		if stats[1] then
-			tooltip:AddLine(14, "^7Effective flask stats:")
+			tooltip:AddLine(14, ui("^7Effective flask stats:"))
 			for _, stat in ipairs(stats) do
 				tooltip:AddLine(14, stat)
 			end

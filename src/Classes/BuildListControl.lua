@@ -3,6 +3,7 @@
 -- Class: Build List
 -- Build list control.
 --
+local ui = require("Modules.Localization").ui
 local ipairs = ipairs
 local s_format = string.format
 local buildListHelpers = require("Modules.BuildListHelpers")
@@ -44,7 +45,7 @@ function BuildListClass:BuildListControl(anchor, rect, listMode)
 							local destPath = listMode:GetDestName(folder.path, build.fileName)
 							local res, msg = os.rename(build.fullFileName, destPath)
 							if not res then
-								main:OpenMessagePopup("Error", "Couldn't move '"..build.fullFileName.."' to '"..destPath.."': "..(msg or ""))
+								main:OpenMessagePopup(ui("Error"), "Couldn't move '"..build.fullFileName.."' to '"..destPath.."': "..(msg or ""))
 								return
 							end
 						end
@@ -94,7 +95,7 @@ end
 
 function BuildListClass:RenameBuild(build, copyOnName)
 	local controls = { }
-	controls.label = new("LabelControl"):LabelControl(nil, {0, 20, 0, 16}, "^7Enter the new name for this "..(build.folderName and "folder:" or "build:"))
+	controls.label = new("LabelControl"):LabelControl(nil, {0, 20, 0, 16}, ui("^7Enter the new name for this ")..(build.folderName and ui("folder:") or ui("build:")))
 	controls.edit = new("EditControl"):EditControl(nil, {0, 40, 350, 20}, build.folderName or build.buildName, nil, "\\/:%*%?\"<>|%c", 100, function(buf)
 		controls.save.enabled = false
 		if build.folderName then
@@ -117,7 +118,7 @@ function BuildListClass:RenameBuild(build, copyOnName)
 			end
 		end
 	end)
-	controls.save = new("ButtonControl"):ButtonControl(nil, {-45, 70, 80, 20}, "Save", function()
+	controls.save = new("ButtonControl"):ButtonControl(nil, {-45, 70, 80, 20}, ui("Save"), function()
 		local newBuildName = controls.edit.buf
 		if build.folderName then
 			if copyOnName then
@@ -125,7 +126,7 @@ function BuildListClass:RenameBuild(build, copyOnName)
 			else
 				local res, msg = os.rename(build.fullFileName, main.buildPath..build.subPath..newBuildName)
 				if not res then
-					main:OpenMessagePopup("Error", "Couldn't rename '"..build.fullFileName.."' to '"..newBuildName.."': "..msg)
+					main:OpenMessagePopup(ui("Error"), "Couldn't rename '"..build.fullFileName.."' to '"..newBuildName.."': "..msg)
 					return
 				end
 			end
@@ -135,13 +136,13 @@ function BuildListClass:RenameBuild(build, copyOnName)
 			if copyOnName then
 				local res, msg = copyFile(build.fullFileName, main.buildPath..build.subPath..newFileName)
 				if not res then
-					main:OpenMessagePopup("Error", "Couldn't copy build: "..msg)
+					main:OpenMessagePopup(ui("Error"), "Couldn't copy build: "..msg)
 					return
 				end
 			else
 				local res, msg = os.rename(build.fullFileName, main.buildPath..build.subPath..newFileName)
 				if not res then
-					main:OpenMessagePopup("Error", "Couldn't rename '"..build.fullFileName.."' to '"..newFileName.."': "..msg)
+					main:OpenMessagePopup(ui("Error"), "Couldn't rename '"..build.fullFileName.."' to '"..newFileName.."': "..msg)
 					return
 				end
 			end
@@ -152,17 +153,17 @@ function BuildListClass:RenameBuild(build, copyOnName)
 		self.listMode:SelectControl(self)
 	end)
 	controls.save.enabled = false
-	controls.cancel = new("ButtonControl"):ButtonControl(nil, {45, 70, 80, 20}, "Cancel", function()
+	controls.cancel = new("ButtonControl"):ButtonControl(nil, {45, 70, 80, 20}, ui("Cancel"), function()
 		main:ClosePopup()
 		self.listMode:SelectControl(self)
 	end)
-	main:OpenPopup(370, 100, (copyOnName and "Copy " or "Rename ")..(build.folderName and "Folder" or "Build"), controls, "save", "edit")	
+	main:OpenPopup(370, 100, (copyOnName and ui("Copy ") or ui("Rename "))..(build.folderName and ui("Folder") or ui("Build")), controls, "save", "edit")
 end
 
 function BuildListClass:DeleteBuild(build)
 	if build.folderName then
 		if NewFileSearch(build.fullFileName.."/*") or NewFileSearch(build.fullFileName.."/*", true) then
-			main:OpenConfirmPopup("Confirm Folder Delete", "The folder is not empty.\nAre you sure you want to delete folder:\n"..build.folderName.."\nThis cannot be undone.", "Delete", function()
+			main:OpenConfirmPopup(ui("Confirm Folder Delete"), ui("The folder is not empty.\nAre you sure you want to delete folder:\n")..build.folderName..ui("\nThis cannot be undone."), ui("Delete"), function()
 				RemoveDir(build.fullFileName, true)
 				self.listMode:BuildList()
 				self.selIndex = nil
@@ -171,7 +172,7 @@ function BuildListClass:DeleteBuild(build)
 		else
 			local res, msg = RemoveDir(build.fullFileName)
 			if not res then
-				main:OpenMessagePopup("Error", "Couldn't delete '"..build.fullFileName.."': "..msg)
+				main:OpenMessagePopup(ui("Error"), "Couldn't delete '"..build.fullFileName.."': "..msg)
 				return
 			end
 			self.listMode:BuildList()
@@ -179,7 +180,7 @@ function BuildListClass:DeleteBuild(build)
 			self.selValue = nil
 		end
 	else
-		main:OpenConfirmPopup("Confirm Delete", "Are you sure you want to delete build:\n"..build.buildName.."\nThis cannot be undone.", "Delete", function()
+		main:OpenConfirmPopup(ui("Confirm Delete"), ui("Are you sure you want to delete build:\n")..build.buildName..ui("\nThis cannot be undone."), ui("Delete"), function()
 			os.remove(build.fullFileName)
 			self.listMode:BuildList()
 			self.selIndex = nil
@@ -242,7 +243,7 @@ function BuildListClass:ReceiveDrag(type, build, source)
 					local destPath = self.listMode:GetDestName(targetSubPath, build.fileName)
 					local res, msg = os.rename(build.fullFileName, destPath)
 					if not res then
-						main:OpenMessagePopup("Error", "Couldn't move '"..build.fullFileName.."' to '"..destPath.."': "..(msg or ""))
+						main:OpenMessagePopup(ui("Error"), "Couldn't move '"..build.fullFileName.."' to '"..destPath.."': "..(msg or ""))
 						return
 					end
 				end

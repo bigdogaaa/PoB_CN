@@ -23,11 +23,13 @@ function SectionClass:Draw()
 	DrawImage(nil, x + 2, y + 2, width - 4, height - 4)
 	SetDrawLayer(nil, 0)
 	local label = self:GetProperty("label")
-	local labelWidth = DrawStringWidth(14, "VAR", label)
+	local size = self.labelSize or 14
+	local top = y - size / 2 + 1
+	local labelWidth = DrawStringWidth(size, "VAR", label)
 	SetDrawColor(0.66, 0.66, 0.66)
-	DrawImage(nil, x + 6, y - 8, labelWidth + 6, 18)
+	DrawImage(nil, x + 6, top - 2, labelWidth + 6, size + 4)
 	SetDrawColor(0, 0, 0)
-	DrawImage(nil, x + 7, y - 7, labelWidth + 4, 16)
+	DrawImage(nil, x + 7, top - 1, labelWidth + 4, size + 2)
 	SetDrawColor(1, 1, 1)
-	DrawString(x + 9, y - 6, "LEFT", 14, "VAR", label)
+	DrawString(x + 9, top, "LEFT", size, "VAR", label)
 end

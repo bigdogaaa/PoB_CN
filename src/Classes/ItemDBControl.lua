@@ -3,6 +3,8 @@
 -- Class: Item DB
 -- Item DB control.
 --
+local ui = require("Modules.Localization").ui
+local gameText = require("Modules.Localization")
 local pairs = pairs
 local ipairs = ipairs
 local t_insert = table.insert
@@ -65,12 +67,15 @@ function ItemDBClass:ItemDBControl(anchor, rect, itemsTab, db, dbType)
 			self.listBuildFlag = true
 		end)
 	end
-	self.controls.search = new("EditControl"):EditControl({"BOTTOMLEFT",self,"TOPLEFT"}, {0, -2, 258, 18}, "", "Search", "%c", 100, function()
+	self.controls.search = new("EditControl"):EditControl({"BOTTOMLEFT",self,"TOPLEFT"}, {0, -2, 258, 18}, "", ui("Search"), "%c", 100, function()
 		self.listBuildFlag = true
 	end, nil, nil, true)
 	self.controls.searchMode = new("DropDownControl"):DropDownControl({"LEFT",self.controls.search,"RIGHT"}, {2, 0, 100, 18}, { "Anywhere", "Names", "Modifiers" }, function(index, value)
 		self.listBuildFlag = true
 	end)
+	for _, key in ipairs({ "slot", "type", "sort", "league", "requirement", "obtainable", "searchMode" }) do
+		if self.controls[key] then self.controls[key].displayText = ui end
+	end
 	self:BuildSortOrder()
 	self.listBuildFlag = true
 	return self
@@ -154,33 +159,42 @@ function ItemDBClass:DoesItemMatchFilters(item)
 	end
 	local searchStr = self.controls.search.buf:lower():gsub("[%-%.%+%[%]%$%^%%%?%*]", "%%%0")
 	if searchStr:match("%S") then
+		local chinese = gameText.search and gameText.search.isChinese(self.controls.search.buf)
+		local function matches(label)
+			if chinese then return gameText.search.matches(self.controls.search.buf, label) end
+			local err, result = PCall(string.matchOrPattern, label, searchStr)
+			return not err and result
+		end
+		local function searchLineText(line)
+			if not chinese then return line.line:lower() end
+			local official = item.rarity == "UNIQUE" and gameText.identityStat
+				and gameText.identityStat("unique", item.title, line.line, line.line)
+			return (official or gameText.stat(line.line, line.modId)):lower()
+		end
 		local found = false
 		local mode = self.controls.searchMode.selIndex
 		if mode == 1 or mode == 2 then
 			-- check if any explicit mods have a mutated line
-			local searchName = item.name:lower()
+			local searchName = (item.name .. " " .. gameText.item(item)):lower()
 			for _, modLine in ipairs(item.explicitModLines) do
 				if modLine.newModId then
 					searchName = "foulborn " .. searchName
 					break
 				end
 			end
-			local err, match = PCall(string.matchOrPattern, searchName, searchStr)
-			if not err and match then
+			if matches(searchName) then
 				found = true
 			end
 		end
 		if mode == 1 or mode == 3 then
 			for _, line in pairs(item.enchantModLines) do
-				local err, match = PCall(string.matchOrPattern, line.line:lower(), searchStr)
-				if not err and match then
+				if matches(searchLineText(line)) then
 					found = true
 					break
 				end
 			end
 			for _, line in pairs(item.implicitModLines) do
-				local err, match = PCall(string.matchOrPattern, line.line:lower(), searchStr)
-				if not err and match then
+				if matches(searchLineText(line)) then
 					found = true
 					break
 				end
@@ -188,12 +202,11 @@ function ItemDBClass:DoesItemMatchFilters(item)
 			for _, line in pairs(item.explicitModLines) do
 				-- Include the other side of Foulborn transformations in modifier searches.
 				local newMod = line.newModId and (data.itemMods.ItemExclusive[line.newModId] or data.itemMods.Foulborn[line.newModId])
-				local searchLine = line.line:lower()
+				local searchLine = searchLineText(line)
 				if newMod then
-					searchLine = searchLine .. table.concat(newMod, " "):lower()
+					searchLine = searchLine .. (chinese and gameText.lines(newMod, line.newModId) or table.concat(newMod, " ")):lower()
 				end
-				local err, match = PCall(string.matchOrPattern, searchLine, searchStr)
-				if not err and match then
+				if matches(searchLine) then
 					found = true
 					break
 				end
@@ -201,8 +214,7 @@ function ItemDBClass:DoesItemMatchFilters(item)
 			if not found then
 				searchStr = searchStr:gsub(" ","")
 				for i, mod in ipairs(item.baseModList) do
-					local err, match = PCall(string.matchOrPattern, mod.name:lower(), searchStr)
-					if not err and match then
+					if matches(mod.name:lower()) then
 						found = true
 						break
 					end
@@ -333,7 +345,7 @@ end
 
 function ItemDBClass:GetRowValue(column, index, item)
 	if item and column == 1 then
-		return colorCodes[item.rarity] .. item.name
+		return colorCodes[item.rarity] .. gameText.item(item)
 	end
 end
 

@@ -5,13 +5,14 @@
 -- Used by both the startup build list (Modules/BuildList) and the
 -- "Import from Folder" popup in the Compare tab.
 --
+local ui = require("Modules.Localization").ui
 local t_insert = table.insert
 
 local buildSortDropList = {
-	{ label = "Sort by Name", sortMode = "NAME" },
-	{ label = "Sort by Class", sortMode = "CLASS" },
-	{ label = "Sort by Last Edited", sortMode = "EDITED"},
-	{ label = "Sort by Level", sortMode = "LEVEL"},
+	{ label = ui("Sort by Name"), sortMode = "NAME" },
+	{ label = ui("Sort by Class"), sortMode = "CLASS" },
+	{ label = ui("Sort by Last Edited"), sortMode = "EDITED"},
+	{ label = ui("Sort by Level"), sortMode = "LEVEL"},
 }
 
 local function ReadBuildHeader(fullFileName)

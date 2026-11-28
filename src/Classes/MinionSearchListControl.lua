@@ -3,6 +3,7 @@
 -- Class: Minion Search List
 -- Minion list control with search field. Cannot be mutable.
 --
+local ui = require("Modules.Localization").ui
 local ipairs = ipairs
 local t_insert = table.insert
 local t_remove = table.remove
@@ -17,7 +18,7 @@ function MinionSearchListClass:MinionSearchListControl(anchor, rect, data, list,
 	self.unfilteredList = copyTable(list)
 	self.isMutable = false
 
-	self.controls.searchText = new("EditControl"):EditControl({"BOTTOMLEFT",self,"TOPLEFT"}, {0, -2, 148, 18}, "", "Search", "%c", 100, function(buf)
+	self.controls.searchText = new("EditControl"):EditControl({"BOTTOMLEFT",self,"TOPLEFT"}, {0, -2, 148, 18}, "", ui("Search"), "%c", 100, function(buf)
 		self:ListFilterChanged(buf, self.controls.searchModeDropDown.selIndex)
 		self:sortSourceList()
 	end, nil, nil, true)

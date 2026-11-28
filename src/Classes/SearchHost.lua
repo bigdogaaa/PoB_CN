@@ -96,7 +96,7 @@ function SearchHostClass:IsSearchActive()
 end
 
 function SearchHostClass:OnSearchChar(char)
-	if char:match("%s") then
+	if char:match("^%s$") then
 		-- don't allow space char if search is empty or last character is already a space char
 		if self.searchTerm == "" or self.searchTerm:sub(-1):match("%s") then
 			return self
@@ -110,11 +110,17 @@ function SearchHostClass:OnSearchChar(char)
 end
 
 function SearchHostClass:OnSearchKeyDown(key)
+	if self.localizedSearch and key == "v" and IsKeyDown("CTRL") then
+		local pasted = Paste()
+		if pasted and self.localizedSearch.isChinese(pasted) then
+			return self:OnSearchChar(pasted:gsub("^%s*(.-)%s*$", "%1"):gsub("[%c]+", " "))
+		end
+	end
 	if self:IsSearchActive() and key == "ESCAPE" then
 		self:ResetSearch()
 		return self
 	elseif self:IsSearchActive() and key == "BACK" then
-		self.searchTerm = self.searchTerm:sub(1, -2)
+		self.searchTerm = self.searchTerm:gsub("[\1-\127\194-\244][\128-\191]*$", "")
 		self:UpdateSearch()
 		return self
 	end
@@ -136,7 +142,16 @@ end
 
 function SearchHostClass:UpdateSearch()
 	if self.searchListAccessor then
-		self.searchInfos = matchTerm(self.searchTerm, self.searchListAccessor(), self.valueAccessor, self.ignoreOrder)
+		local list = self.searchListAccessor()
+		self.searchInfos = matchTerm(self.searchTerm, list, self.valueAccessor, self.ignoreOrder)
+		if self.localizedSearch and self.localizedSearch.isChinese(self.searchTerm) then
+			for index, value in ipairs(list) do
+				local info = self.searchInfos[index]
+				if info and not info.matches and self.localizedSearch.matches(self.searchTerm, self.valueAccessor(value)) then
+					info.matches, info.ranges = true, {}
+				end
+			end
+		end
 		self:UpdateMatchCount()
 	end
 end

@@ -1,3 +1,5 @@
+local gameText = require("Modules.Localization")
+local ui = require("Modules.Localization").ui
 local M = {}
 
 local t_insert = table.insert
@@ -120,7 +122,7 @@ local function sortAlphabeticallyIgnoringValues(a, b)
 	return a.text < b.text
 end
 
-local NO_MATCH_TEXT = "No matching modifiers found"
+local NO_MATCH_TEXT = ui("No matching modifiers found")
 local function updateDisplayList(controls, displayList, modList)
 	wipeTable(displayList)
 	local searchStr = controls.search.buf:lower():gsub("^[%s]+", ""):gsub("[%s]+$", "")
@@ -135,7 +137,8 @@ local function updateDisplayList(controls, displayList, modList)
 			t_insert(words, word)
 		end
 		for _, mod in ipairs(modList) do
-			local rank = fuzzyScore(mod.text, searchStr, words)
+			local rank = fuzzyScore(mod.displayText, searchStr, words) or fuzzyScore(mod.text, searchStr, words)
+			if not rank and gameText.search and gameText.search.matches(searchStr, mod.displayText) then rank = 2 end
 			if rank then
 				local entry = copyTable(mod)
 				entry.rank = rank
@@ -230,6 +233,7 @@ function M.OpenAddModPopup(configTab, blockData)
 			-- strip left and right spaces
 			:match("^%s*(.-)%s*$")
 		if mod.supported then
+			mod.displayText = gameText.stat(mod.text)
 			table.insert(supportedList, mod)
 		end
 	end
@@ -239,12 +243,13 @@ function M.OpenAddModPopup(configTab, blockData)
 	local controls = {}
 
 
-	controls.listControl = new("ListControl"):ListControl({ "TOPLEFT", nil, "TOPLEFT" }, { 10, 20, 700, 454 }, 16, "VERTICAL", false, displayList)
+	controls.listControl = new("ListControl"):ListControl({ "TOPLEFT", nil, "TOPLEFT" }, { 10, 20, 700, 454 }, gameText.readingSize(16), "VERTICAL", false, displayList)
+	controls.listControl.fitLabel = gameText.fitLabel
 	controls.listControl.forceTooltip = true
 	controls.listControl.font = "VAR"
 	controls.listControl.GetRowValue = function(self, column, index, value)
 		if value and value.text then
-			return (value.text == NO_MATCH_TEXT) and value.text or (colorCodes.MAGIC .. value.text)
+			return (value.text == NO_MATCH_TEXT) and value.text or (colorCodes.MAGIC .. value.displayText:gsub("\n", " "))
 		else
 			return ""
 		end
@@ -253,8 +258,12 @@ function M.OpenAddModPopup(configTab, blockData)
 	controls.listControl.AddValueTooltip = function(self, tooltip, index, value)
 		tooltip:Clear(true)
 		if value and value.sources then
+			if gameText.readingSize(16) > 16 then
+				tooltip.maxWidth = 500
+				tooltip:AddLine(gameText.readingSize(16), value.displayText)
+			end
 			for source, _ in pairs(value.sources) do
-				tooltip:AddLine(14, "^7" .. source)
+				tooltip:AddLine(14, "^7" .. ui(source))
 			end
 		end
 	end
@@ -265,7 +274,7 @@ function M.OpenAddModPopup(configTab, blockData)
 		end
 	end
 
-	controls.searchLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 65, 482, 0, 16 }, "^7Search:")
+	controls.searchLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 65, 482, 0, 16 }, ui("^7Search:"))
 	controls.search = new("EditControl"):EditControl({ "TOPLEFT", nil, "TOPLEFT" }, { 70, 482, 640, 18 }, "", nil, "%c", 100, function()
 		updateDisplayList(controls, displayList, supportedList)
 	end, nil, nil, true)
@@ -280,14 +289,14 @@ function M.OpenAddModPopup(configTab, blockData)
 
 	controls.whatDoesItDo.tooltipText = table.concat(
 		main:WrapString(
-			[[This menu currently contains supported mod lines from tree nodes and item modifiers only.
+			ui([[This menu currently contains supported mod lines from tree nodes and item modifiers only.
 
 This menu is not a representation of what PoB can parse, and this is only a limited list of mods. Additionally, some mods might be local to items and might not function in custom modifiers.
 
-A mod being supported does not necessarily mean that it will be included in calculations, and only means that the mod parser accepts it.]],
+A mod being supported does not necessarily mean that it will be included in calculations, and only means that the mod parser accepts it.]]),
 			16, 270), "\n")
 
-	controls.save = new("ButtonControl"):ButtonControl({ "BOTTOMRIGHT", controls.whatDoesItDo, "TOP" }, { -2, -4, 80, 20 }, "Add", function()
+	controls.save = new("ButtonControl"):ButtonControl({ "BOTTOMRIGHT", controls.whatDoesItDo, "TOP" }, { -2, -4, 80, 20 }, ui("Add"), function()
 		local selIndex = controls.listControl.selIndex or 1
 		local selected = displayList[selIndex]
 		if selected and selected.text ~= NO_MATCH_TEXT then
@@ -309,13 +318,13 @@ A mod being supported does not necessarily mean that it will be included in calc
 	end
 
 
-	controls.close = new("ButtonControl"):ButtonControl({ "BOTTOMLEFT", controls.whatDoesItDo, "TOP" }, { 2, -4, 80, 20 }, "Cancel", function()
+	controls.close = new("ButtonControl"):ButtonControl({ "BOTTOMLEFT", controls.whatDoesItDo, "TOP" }, { 2, -4, 80, 20 }, ui("Cancel"), function()
 		main:ClosePopup()
 	end)
 
 	local popupHeight = controls.search.y + controls.search.height + helpSize - controls.whatDoesItDo.y - controls.close.y + controls.close.height + 8
 
-	main:OpenPopup(720, popupHeight, "Mod Browser", controls, "save", "search", "close")
+	main:OpenPopup(720, popupHeight, ui("Mod Browser"), controls, "save", "search", "close")
 end
 
 return M

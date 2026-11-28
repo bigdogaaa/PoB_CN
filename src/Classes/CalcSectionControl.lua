@@ -3,6 +3,7 @@
 -- Class: Calc Section Control
 -- Section control used in the Calcs tab
 --
+local displayTerm = require("Modules.Localization").term
 local t_insert = table.insert
 local m_max = math.max
 local m_min = math.min
@@ -448,16 +449,16 @@ function CalcSectionClass:DrawContent(drawX, startLineY, drawWidth, actor, viewP
 		-- Label
 		if not enabled then
 			local lx = isOverlay and drawX + 4 or drawX + 3
-			DrawString(lx, lineY + 3, "LEFT", 16, "VAR BOLD", "^8"..(subSec.label or ""))
+			DrawString(lx, lineY + 3, "LEFT", 16, "VAR BOLD", "^8"..(displayTerm(subSec.label) or ""))
 		else
 			local lx = isOverlay and drawX + 4 or drawX + 3
 			local textColor = "^7"
 			if not isOverlay and self.calcsTab:SearchMatch(subSec.label) then
 				textColor = colorCodes.HIGHLIGHT
 			end
-			DrawString(lx, lineY + 3, "LEFT", 16, "VAR BOLD", textColor..(subSec.label or "")..":")
+			DrawString(lx, lineY + 3, "LEFT", 16, "VAR BOLD", textColor..(displayTerm(subSec.label) or "")..":")
 			if subSec.data.extra then
-				local ex = lx + DrawStringWidth(16, "VAR BOLD", subSec.label) + (isOverlay and 12 or 10)
+				local ex = lx + DrawStringWidth(16, "VAR BOLD", displayTerm(subSec.label)) + (isOverlay and 12 or 10)
 				DrawString(ex, lineY + 3, "LEFT", 16, "VAR", "^7"..formatCalcStr(subSec.data.extra, actor))
 			end
 		end
@@ -498,10 +499,10 @@ function CalcSectionClass:DrawContent(drawX, startLineY, drawWidth, actor, viewP
 							if self.calcsTab:SearchMatch(rowData.label) then
 								textColor = colorCodes.HIGHLIGHT
 							end
-							DrawString(drawX + 132, lineY + 2, "RIGHT_X", 16, "VAR", textColor..rowData.label.."^7:")
+							DrawString(drawX + 132, lineY + 2, "RIGHT_X", 16, "VAR", textColor..displayTerm(rowData.label).."^7:")
 						end
 					elseif rowData.label then
-						DrawString(drawX + 132, lineY + 2, "RIGHT_X", 16, "VAR", "^7"..rowData.label.."^7:")
+						DrawString(drawX + 132, lineY + 2, "RIGHT_X", 16, "VAR", "^7"..displayTerm(rowData.label).."^7:")
 					end
 					for colour, colData in ipairs(rowData) do
 						local cellX = isOverlay and (drawX + (colData.xOffset or 134)) or colData.x

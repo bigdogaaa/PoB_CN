@@ -428,7 +428,14 @@ function itemLib.isModLineScalable(line, range, valueScalar)
 	return itemLib.applyRange(line, range, valueScalar, 1) ~= itemLib.applyRange(line, range, valueScalar, 2)
 end
 
-function itemLib.formatModLine(modLine, dbMode)
+-- Both the item parser and modifier previews use the same continuation test.
+function itemLib.parseCombinedModLines(first, second, range, scalar, corruptedRange)
+	local ranged = itemLib.applyRange(first .. " " .. second, range, scalar, corruptedRange)
+	local mods, extra = modLib.parseMod(ranged, true)
+	return mods, extra, ranged
+end
+
+function itemLib.formatModLine(modLine, dbMode, separateAnnotation)
 	local shouldApplyRange = not dbMode and (modLine.range or modLine.corruptedRange)
 	local line = shouldApplyRange and itemLib.applyRange(modLine.line, modLine.range or main.defaultItemAffixQuality,
 		modLine.valueScalar, modLine.corruptedRange) or modLine.line
@@ -438,17 +445,18 @@ function itemLib.formatModLine(modLine, dbMode)
 	if modLine.disabled then
 		return colorCodes.DISABLED .. line
 	end
-	local colorCode
+	local colorCode, annotation
 	if modLine.extra then
 		colorCode = colorCodes.UNSUPPORTED
-		line = main.notSupportedModTooltips and (line .. main.notSupportedTooltipText) or line
+		annotation = main.notSupportedModTooltips and main.notSupportedTooltipText or ""
 		if launch.devModeAlt then
-			line = line .. "   ^1'" .. modLine.extra .. "'"
+			annotation = annotation .. "   ^1'" .. modLine.extra .. "'"
 		end
 	else
 		colorCode = (modLine.fractured and colorCodes.FRACTURED) or (modLine.crafted and colorCodes.CRAFTED) or (modLine.mutated and colorCodes.MUTATED) or (modLine.scourge and colorCodes.SCOURGE) or (modLine.custom and colorCodes.CUSTOM) or (modLine.crucible and colorCodes.CRUCIBLE) or (modLine.vestigial and colorCodes.VESTIGIAL) or colorCodes.MAGIC
 	end
-	return colorCode..line
+	if separateAnnotation then return colorCode .. line, annotation end
+	return colorCode .. line .. (annotation or "")
 end
 
 itemLib.wiki = {

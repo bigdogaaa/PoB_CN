@@ -4,6 +4,8 @@
 -- Gem selection combobox
 --
 
+local ui = require("Modules.Localization").ui
+local gameText = require("Modules.Localization")
 local t_insert = table.insert
 local t_remove = table.remove
 local t_sort = table.sort
@@ -26,7 +28,7 @@ local GemSelectClass = newClass("GemSelectControl", "EditControl")
 ---@param forceTooltip boolean
 ---@param imbued boolean
 function GemSelectClass:GemSelectControl(anchor, rect, skillsTab, index, changeFunc, forceTooltip, imbued)
-	self:EditControl(anchor, rect, nil, nil, "^ %a':-")
+	self:EditControl(anchor, rect, nil, nil, "^ %a':\128-\255%-")
 	self.controls.scrollBar = new("ScrollBarControl"):ScrollBarControl({ "TOPRIGHT", self, "TOPRIGHT" }, {-1, 0, 18, 0}, (self.height - 4) * 4)
 	self.controls.scrollBar.y = function()
 		local width, height = self:GetSize()
@@ -190,7 +192,7 @@ function GemSelectClass:BuildList(buf)
 		for i, pattern in ipairs(patternList) do
 			local matchList = { }
 			for gemId, gemData in pairs(self.gems) do
-				if self:FilterSupport(gemId, gemData) and not added[gemId] and ((" "..gemData.name:lower()):match(pattern)) then
+				if self:FilterSupport(gemId, gemData) and not added[gemId] and ((" "..gemData.name:lower()):match(pattern) or (" "..gameText.gem(gemData.name)):match(pattern)) then
 					addThisGem = true
 					if #tagsList > 0 then
 						for _, tag in ipairs(tagsList) do
@@ -397,7 +399,7 @@ end
 function GemSelectClass:SyncSelection()
 	self.selIndex = 0
 	for index, gemId in ipairs(self.list) do
-		if self.gems[gemId] and self.gems[gemId].name:lower() == self.buf:lower() then
+		if self.gems[gemId] and (self.gems[gemId].name:lower() == self.buf:lower() or gameText.gem(self.gems[gemId].name) == self.buf) then
 			self.selIndex = index
 			self:ScrollSelIntoView()
 			break
@@ -455,7 +457,7 @@ function GemSelectClass:UpdateGem(setText, addUndo, focusLost)
 	local gemId = self.list[m_max(self.selIndex, 1)]
 	-- don't process unless the buffer equals an actual gem, whether typed, clicked, or navigated with arrows
 	-- we don't nil the gemId here if it doesn't match because the imbuedGemSelect and slotGemSelect have different paths
-	local bufMatchesGem = (self.gems[gemId] and self.buf:lower() == self.gems[gemId].name:lower())
+	local bufMatchesGem = (self.gems[gemId] and (self.buf:lower() == self.gems[gemId].name:lower() or self.buf == gameText.gem(self.gems[gemId].name)))
 
 	if self.buf:match("%S") and self.gems[gemId] then
 		self.gemId = gemId
@@ -464,9 +466,9 @@ function GemSelectClass:UpdateGem(setText, addUndo, focusLost)
 	end
 	self.gemName = bufMatchesGem and (self.gemId and self.gems[self.gemId].name) or ""
 	if setText then
-		self:SetText(self.gemName)
+		self:SetText(gameText.gem(self.gemName))
 	end
-	self.gemChangeFunc(self.gemId and self.gemId:gsub("%w+:", ""), addUndo and self.gemName ~= self.initialBuf, focusLost, bufMatchesGem)
+	self.gemChangeFunc(self.gemId and self.gemId:gsub("%w+:", ""), addUndo and self.buf ~= self.initialBuf, focusLost, bufMatchesGem)
 end
 
 function GemSelectClass:ScrollSelIntoView()
@@ -567,7 +569,7 @@ function GemSelectClass:Draw(viewPort, noTooltip)
 					SetDrawColor(colorCodes.INTELLIGENCE)
 				end
 			end
-			local gemText = gemData and gemData.name or "<No matches>"
+			local gemText = gemData and gameText.gem(gemData.name) or ui("<No matches>")
 			DrawString(0, y, "LEFT", height - 4, "VAR", gemText)
 			if gemData then
 				if gemData.grantedEffect.support and self.sortCache.canSupport[gemId] and self.sortCache.dpsColor[gemId] ~= "" then
@@ -767,7 +769,7 @@ function GemSelectClass:OnKeyDown(key, doubleClick)
 			if self.hoverSel and self.gems[self.list[self.hoverSel]] then
 				self.dropped = false
 				self.selIndex = self.hoverSel
-				self:SetText(self.gems[self.list[self.selIndex]].name)
+				self:SetText(gameText.gem(self.gems[self.list[self.selIndex]].name))
 				self:UpdateGem(false, true)
 				return
 			end
@@ -778,7 +780,7 @@ function GemSelectClass:OnKeyDown(key, doubleClick)
 			end
 			self.selIndex = m_max(self.selIndex, 1)
 			if self.gems[self.list[self.selIndex]] then
-				self:SetText(self.gems[self.list[self.selIndex]].name)
+				self:SetText(gameText.gem(self.gems[self.list[self.selIndex]].name))
 			end
 			self:UpdateGem(true, true, true)
 			return
@@ -792,7 +794,7 @@ function GemSelectClass:OnKeyDown(key, doubleClick)
 		elseif key == "DOWN" then
 			if self.selIndex < #self.list and not self.noMatches then
 				self.selIndex = self.selIndex + 1
-				self:SetText(self.gems[self.list[self.selIndex]].name)
+				self:SetText(gameText.gem(self.gems[self.list[self.selIndex]].name))
 				self:UpdateGem()
 				self:ScrollSelIntoView()
 			end
@@ -802,7 +804,7 @@ function GemSelectClass:OnKeyDown(key, doubleClick)
 				if self.selIndex == 0 then
 					self:SetText(self.searchStr)
 				else
-					self:SetText(self.gems[self.list[self.selIndex]].name)
+					self:SetText(gameText.gem(self.gems[self.list[self.selIndex]].name))
 				end
 				self:UpdateGem()
 				self:ScrollSelIntoView()

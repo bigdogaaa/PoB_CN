@@ -3,6 +3,7 @@
 -- Class: Minion List
 -- Minion list control.
 --
+local ui = require("Modules.Localization").ui
 local ipairs = ipairs
 local t_insert = table.insert
 local t_remove = table.remove
@@ -18,7 +19,7 @@ function MinionListClass:MinionListControl(anchor, rect, data, list, dest)
 	if dest then
 		self.dragTargetList = { dest }
 		self.label = "^7Available Spectres:"
-		self.controls.add = new("ButtonControl"):ButtonControl({"BOTTOMRIGHT",self,"TOPRIGHT"}, {0, -2, 60, 18}, "Add", function()
+		self.controls.add = new("ButtonControl"):ButtonControl({"BOTTOMRIGHT",self,"TOPRIGHT"}, {0, -2, 60, 18}, ui("Add"), function()
 			self:AddSel()
 		end)
 		self.controls.add.enabled = function()
@@ -26,7 +27,7 @@ function MinionListClass:MinionListControl(anchor, rect, data, list, dest)
 		end
 	else
 		self.label = "^7Spectres in Build:"
-		self.controls.delete = new("ButtonControl"):ButtonControl({"BOTTOMRIGHT",self,"TOPRIGHT"}, {0, -2, 60, 18}, "Remove", function()
+		self.controls.delete = new("ButtonControl"):ButtonControl({"BOTTOMRIGHT",self,"TOPRIGHT"}, {0, -2, 60, 18}, ui("Remove"), function()
 			self:OnSelDelete(self.selIndex, self.selValue)
 		end)
 		self.controls.delete.enabled = function()
@@ -80,7 +81,7 @@ function MinionListClass:AddValueTooltip(tooltip, index, minionId)
 			for _, skillId in ipairs(minion.skillList) do
 			if self.data.skills[skillId] then
 					local color = data.skillColorMap[self.data.skills[skillId].color] or colorCodes.NORMAL
-					tooltip:AddLine(14, "^7Skill: " .. color .. self.data.skills[skillId].name)
+					tooltip:AddLine(14, ui("^7Skill: ") .. color .. self.data.skills[skillId].name)
 				end
 			end
 		end

@@ -1,63 +1,25 @@
-# Path of Building Community
-## Welcome to Path of Building, an offline build planner for Path of Exile!
+# PoB CN
 
-<p float="middle">
-  <img alt="Tree tab" src="https://github.com/user-attachments/assets/0826b7ab-84ba-440f-be52-2f216f13e75c" width="48%" />
-  <img alt="Items tab" src="https://github.com/user-attachments/assets/e5af1326-7e22-43d8-ab12-aa5500da611a" width="48%" />
-</p>
+PoB CN 是《流放之路》一代的 Windows 简体中文构筑工具，基于 Path of Building Community。可以用它规划天赋和装备、比较伤害与防御，以及在装备制作和配置页用中文搜索词缀。
 
-### Features
-* Comprehensive offence + defence calculations:
-  * Calculate your skill DPS, damage over time, life/mana/ES totals and much more!
-  * Can factor in auras, buffs, charges, curses, monster resistances and more, to estimate your effective DPS
-  * Also calculates life/mana reservations
-  * Shows a summary of character stats in the side bar, as well as a detailed calculations breakdown tab which can show you how the stats were derived
-  * Supports all skills and support gems, and most passives and item modifiers
-    * Throughout the program, supported modifiers will show in blue and unsupported ones in red
-  * Full support for minions
-  * Support for party play and support builds
-* Passive skill tree planner:
-  * Support for jewels including most radius/conversion and timeless jewels
-  * Features alternate path tracing (mouse over a sequence of nodes while holding shift, then click to allocate them all)
-  * Fully integrated with the offence/defence calculations; see exactly how each node will affect your character!
-  * Can import PathOfExile.com and PoEPlanner.com passive tree links; links shortened with PoEURL.com also work
-* Skill planner:
-  * Add any number of main or supporting skills to your build
-  * Supporting skills (auras, curses, buffs) can be toggled on and off
-  * Automatically applies Socketed Gem modifiers from the item a skill is socketed into
-  * Automatically applies support gems granted by items
-* Item planner:
-  * Add items from in game by copying and pasting them straight into the program!
-  * Automatically adds quality to non-corrupted items
-  * Search the trade site for the most impactful items
-  * Fully integrated with the offence/defence calculations; see exactly how much of an upgrade a given item is!
-  * Contains a searchable database of all uniques that are currently in game (and some that aren't yet!)
-    * You can choose the modifier rolls when you add a unique to your build
-    * Includes all league-specific items and legacy variants
-  * Features an item crafting system:
-    * You can select from any of the game's base item types
-    * You can select prefix/suffix modifiers from lists
-    * Custom modifiers can be added, with Master and Essence modifiers available
-  * Also contains a database of rare item templates:
-    * Allows you to create rare items for your build to approximate the gear you will be using
-    * Choose which modifiers appear on each item, and the rolls for each modifier, to suit your needs
-    * Has templates that should cover the majority of builds
-* Other features:
-  * You can import passive tree, items, and skills from existing characters
-  * Share builds with other users by generating a share code
-  * Automatic updating; most updates will only take a couple of seconds to apply
+## 下载与安装
 
-## Download
-Head over to the [Releases](https://github.com/PathOfBuildingCommunity/PathOfBuilding/releases) page to download the install wizard or portable zip.
+**[夸克网盘高速下载](https://pan.quark.cn/s/31b41c201314)**，永久有效，无需提取码。也可以从 [GitHub Releases](https://github.com/bigdogaaa/PoB_CN/releases) 下载。
 
-## Changelog
-You can find the full version history [here](CHANGELOG.md).
+[![扫码打开夸克下载目录](docs/quark-download.png)](https://pan.quark.cn/s/31b41c201314)
 
-## Contribute
-You can find instructions on how to contribute code and bug reports [here](CONTRIBUTING.md).
+1. 下载并运行 `PoB_CN-*-Setup.exe`。同目录的 `.sha256` 文件可用来核对安装包。
+2. 安装完成后，从 Windows 开始菜单打开 **PoB CN**。中文界面和词缀查询开箱可用。
+3. 升级时可在原安装目录安装新版。迁移到其他目录时，先备份原目录中的 `src/Builds`。
 
-## Licence
-[MIT](https://opensource.org/licenses/MIT)
+## 使用
 
-For 3rd-party licences, see [LICENSE](LICENSE.md).
-The licencing information is considered to be part of the documentation.
+- 在制作装备和配置页的词缀浏览器里，可以输入「最大生命」或 `maximum Life` 查询。
+- 从游戏粘贴整件装备时，请使用英文原文。构筑可继续用 PoB 原有格式导入和导出。
+- 如需切换英文，把安装目录下的 `src/Plugins/Installed.lua` 中的 `language` 设为 `false`，重启 PoB。
+
+## 维护与许可
+
+本仓库维护简体中文界面、中文查询和 Windows 安装包。汉化问题请提交到 [PoB CN Issues](https://github.com/bigdogaaa/PoB_CN/issues)。提交问题前可先看 [反馈说明](CONTRIBUTING.md)。
+
+感谢 Path of Building Community 项目及其贡献者。原程序及第三方组件的声明见 [上游项目](https://github.com/PathOfBuildingCommunity/PathOfBuilding) 和 [LICENSE.md](LICENSE.md)。随包附带的声明见 [词汇许可](src/Plugins/Chinese/Data/LICENSE-terms.txt) 和 [字体许可](src/Plugins/Chinese/Fonts/OFL.txt)。

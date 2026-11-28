@@ -3,17 +3,19 @@
 -- Module: Calcs Tab
 -- Calculations breakdown tab for the current build.
 --
+local ui = require("Modules.Localization").ui
 local pairs = pairs
 local ipairs = ipairs
+local displayTerm = require("Modules.Localization").term
 local t_insert = table.insert
 local m_max = math.max
 local m_floor = math.floor
 
 local buffModeDropList = {
-	{ label = "Unbuffed", buffMode = "UNBUFFED" },
-	{ label = "Buffed", buffMode = "BUFFED" },
-	{ label = "In Combat", buffMode = "COMBAT" },
-	{ label = "Effective DPS", buffMode = "EFFECTIVE" } 
+	{ label = ui("Unbuffed"), buffMode = "UNBUFFED" },
+	{ label = ui("Buffed"), buffMode = "BUFFED" },
+	{ label = ui("In Combat"), buffMode = "COMBAT" },
+	{ label = ui("Effective DPS"), buffMode = "EFFECTIVE" }
 }
 
 ---@class CalcsTab: UndoHandler, ControlHost, Control
@@ -38,7 +40,7 @@ function CalcsTabClass:CalcsTab(build)
 	self.colWidth = 230
 	self.sectionList = { }
 
-	self.controls.search = new("EditControl"):EditControl({"TOPLEFT",self,"TOPLEFT"}, {4, 5, 260, 20}, "", "Search", "%c", 100, nil, nil, nil, true)
+	self.controls.search = new("EditControl"):EditControl({"TOPLEFT",self,"TOPLEFT"}, {4, 5, 260, 20}, "", ui("Search"), "%c", 100, nil, nil, nil, true)
 	t_insert(self.controls, self.controls.search)
 
 	-- Special section for skill/mode selection
@@ -110,7 +112,7 @@ function CalcsTabClass:CalcsTab(build)
 			end)
 		} },
 		{ label = "Spectre Library", flag = "spectre", { controlName = "mainSkillMinionLibrary",
-			control = new("ButtonControl"):ButtonControl(nil, {0, 0, 100, 16}, "Manage Spectres...", function()
+			control = new("ButtonControl"):ButtonControl(nil, {0, 0, 100, 16}, ui("Manage Spectres..."), function()
 				self.build:OpenSpectreLibrary()
 			end)
 		} },
@@ -434,7 +436,7 @@ end
 
 function CalcsTabClass:SearchMatch(txt)
 	local searchStr = self.controls.search.buf:lower()
-	return string.len(searchStr) > 0 and txt:lower():find(searchStr)
+	return string.len(searchStr) > 0 and (txt:lower():find(searchStr) or displayTerm(txt):lower():find(searchStr))
 end
 
 -- Build the calculation output tables

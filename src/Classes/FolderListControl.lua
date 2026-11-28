@@ -3,6 +3,7 @@
 -- Class: Folder List
 -- Folder list control.
 --
+local ui = require("Modules.Localization").ui
 local ipairs = ipairs
 local t_insert = table.insert
 
@@ -89,7 +90,7 @@ function FolderListClass:OnSelDelete(index, folder)
 	else
 		local res, msg = RemoveDir(folder.fullFileName)
 		if not res then
-			main:OpenMessagePopup("Error", "Couldn't delete '"..folder.fullFileName.."': "..msg)
+			main:OpenMessagePopup(ui("Error"), "Couldn't delete '"..folder.fullFileName.."': "..msg)
 			return
 		end
 		self:BuildList() 

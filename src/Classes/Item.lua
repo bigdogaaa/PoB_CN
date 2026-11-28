@@ -1204,9 +1204,7 @@ function ItemClass:ParseRaw(raw, rarity, highQuality)
 					and modLine.modGroup == nextModGroup then
 					-- Try to combine it with the next line
 					local nextLine = self.rawLines[l+1]:gsub("%b{}", ""):gsub(" ?%(%l+%)","")
-					local combLine = line.." "..nextLine
-					rangedLine = itemLib.applyRange(combLine, 1, catalystScalar, modLine.corruptedRange)
-					modList, extra = modLib.parseMod(rangedLine, true)
+					modList, extra, rangedLine = itemLib.parseCombinedModLines(line, nextLine, 1, catalystScalar, modLine.corruptedRange)
 					if modList and not extra then
 						line = line .. "\n" .. nextLine
 						l = l + 1
