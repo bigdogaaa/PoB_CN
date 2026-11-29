@@ -3,7 +3,8 @@
 -- Module: Tree Tab
 -- Passive skill tree tab for the current build.
 --
-local ui = require("Modules.Localization").ui
+local locale = require("Modules.Localization")
+local ui = locale.ui
 local ipairs = ipairs
 local pairs = pairs
 local next = next
@@ -51,6 +52,7 @@ function TreeTabClass:TreeTab(build)
 	end)
 	self.controls.specSelect.maxDroppedWidth = 1000
 	self.controls.specSelect.enableDroppedWidth = true
+	self.controls.specSelect.displayText = function(label) return label == "Default" and ui(label) or label end
 	self.controls.specSelect.enableChangeBoxWidth = true
 	self.controls.specSelect.controls.scrollBar.enabled = true
 	self.controls.specSelect.tooltipFunc = function(tooltip, mode, selIndex, selVal)
@@ -59,8 +61,8 @@ function TreeTabClass:TreeTab(build)
 			local spec = self.specList[selIndex]
 			if spec then
 				local used, ascUsed, secondaryAscUsed, sockets = spec:CountAllocNodes()
-				tooltip:AddLine(16, ui("Class: ")..spec.curClassName)
-				tooltip:AddLine(16, ui("Ascendancy: ")..spec.curAscendClassName)
+				tooltip:AddLine(16, ui("Class: ")..ui(spec.curClassName))
+				tooltip:AddLine(16, ui("Ascendancy: ")..ui(spec.curAscendClassName))
 				tooltip:AddLine(16, ui("Points used: ")..used)
 				if sockets > 0 then
 					tooltip:AddLine(16, ui("Jewel sockets: ")..sockets)
@@ -174,6 +176,7 @@ function TreeTabClass:TreeTab(build)
 		end
 	end)
 	self.controls.versionSelect.maxDroppedWidth = 1000
+	self.controls.versionSelect.displayText = locale.treeVersion
 	self.controls.versionSelect.enableDroppedWidth = true
 	self.controls.versionSelect.enableChangeBoxWidth = true
 	self.controls.versionSelect:CheckDroppedWidth(true)
@@ -184,7 +187,7 @@ function TreeTabClass:TreeTab(build)
 		self.viewer.searchStr = buf
 		self.searchFlag = buf ~= self.viewer.searchStrSaved
 	end, nil, nil, true)
-	self.controls.treeSearch.tooltipText = "Uses Lua pattern matching for complex searches.\nPrefix your search with \"oil:\" to search by anoint recipe.\nTo search for multiple terms: (increased.fire.damage|increased.area.of.effect|etc)"
+	self.controls.treeSearch.tooltipText = ui("Uses Lua pattern matching for complex searches.\nPrefix your search with \"oil:\" to search by anoint recipe.\nTo search for multiple terms: (increased.fire.damage|increased.area.of.effect|etc)")
 
 	-- table holding all realm/league pairs. (allLeagues[realm] = [league.id,...])
 	self.tradeLeaguesList = {}
@@ -241,6 +244,7 @@ function TreeTabClass:TreeTab(build)
 		end
 	end)
 	self.controls.nodePowerMaxDepthSelect.tooltipText = ui("Limit of Node distance to search (lower = faster)")
+	self.controls.nodePowerMaxDepthSelect.displayText = ui
 
 	-- Control for setting max node depth by custom value
 	self.controls.nodePowerMaxDepthCustom = new("EditControl"):EditControl({ "LEFT", self.controls.nodePowerMaxDepthSelect, "RIGHT" }, { 8, 0, 70, 20 }, "0", nil, "%D", nil, function(value)
@@ -259,7 +263,7 @@ function TreeTabClass:TreeTab(build)
 	end)
 	self.controls.treeHeatMap.tooltipText = function()
 		local offCol, defCol = main.nodePowerTheme:match("(%a+)/(%a+)")
-		return "When enabled, an estimate of the offensive and defensive strength of\neach unallocated passive is calculated and displayed visually.\nOffensive power shows as "..offCol:lower()..", defensive power as "..defCol:lower().."."
+		return ui("When enabled, the offensive and defensive strength of unallocated passives is estimated. Offensive power shows as %s, defensive power as %s."):format(ui(offCol:lower()), ui(defCol:lower()))
 	end
 
 	self.powerStatList = { }
@@ -512,7 +516,7 @@ function TreeTabClass:Load(xml, dbFileName)
 		if type(node) == "table" then
 			if node.elem == "Spec" then
 				if node.attrib.treeVersion and not treeVersions[node.attrib.treeVersion] then
-					main:OpenMessagePopup("Unknown Passive Tree Version", "The build you are trying to load uses an unrecognised version of the passive skill tree.\nYou may need to update the program before loading this build.")
+					main:OpenMessagePopup(ui("Unknown Passive Tree Version"), ui("The build you are trying to load uses an unrecognised version of the passive skill tree.\nYou may need to update the program before loading this build."))
 					return true
 				end
 				local newSpec = new("PassiveSpec"):PassiveSpec(self.build, node.attrib.treeVersion or defaultTreeVersion)
@@ -616,7 +620,7 @@ function TreeTabClass:ConvertToVersion(version, remove, success, ignoreTreeSubTy
 	end
 	self.modFlag = true
 	if success then
-		main:OpenMessagePopup("Tree Converted", "The tree has been converted to "..treeVersions[version].display..".\nNote that some or all of the passives may have been de-allocated due to changes in the tree.\n\nYou can switch back to the old tree using the tree selector at the bottom left.")
+		main:OpenMessagePopup(ui("Tree Converted"), ui("The tree has been converted to %s.\nNote that some or all of the passives may have been de-allocated due to changes in the tree.\n\nYou can switch back to the old tree using the tree selector at the bottom left."):format(locale.treeVersion(treeVersions[version].display)))
 	end
 end
 
@@ -669,8 +673,8 @@ end
 
 function TreeTabClass:OpenVersionConvertPopup(version, ignoreTreeSubType)
 	local controls = { }
-	controls.warningLabel = new("LabelControl"):LabelControl(nil, {0, 20, 0, 16}, "^7Warning: some or all of the passives may be de-allocated due to changes in the tree.\n\n" ..
-		"Convert will replace your current tree.\nCopy + Convert will backup your current tree.\n")
+	controls.warningLabel = new("LabelControl"):LabelControl(nil, {0, 20, 0, 16}, ui("^7Warning: some or all of the passives may be de-allocated due to changes in the tree.") .. "\n\n" ..
+		ui("Convert will replace your current tree.\nCopy + Convert will backup your current tree.") .. "\n")
 	controls.convert = new("ButtonControl"):ButtonControl(nil, {-125, 105, 100, 20}, ui("Convert"), function()
 		self:ConvertToVersion(version, true, false, ignoreTreeSubType)
 		main:ClosePopup()
@@ -683,13 +687,13 @@ function TreeTabClass:OpenVersionConvertPopup(version, ignoreTreeSubType)
 		self.controls.versionSelect:SelByValue(self.build.spec.treeVersion, 'value')
 		main:ClosePopup()
 	end)
-	main:OpenPopup(570, 140, "Convert to Version "..treeVersions[version].display, controls, "convert", "edit")
+	main:OpenPopup(570, 140, ui("Convert to Version %s"):format(locale.treeVersion(treeVersions[version].display)), controls, "convert", "edit")
 end
 
 function TreeTabClass:OpenVersionConvertAllPopup(version)
 	local controls = { }
-	controls.warningLabel = new("LabelControl"):LabelControl(nil, {0, 20, 0, 16}, "^7Warning: some or all of the passives may be de-allocated due to changes in the tree.\n\n" ..
-		"Convert will replace all trees that are not Version "..treeVersions[version].display..".\nThis action cannot be undone.\n")
+	controls.warningLabel = new("LabelControl"):LabelControl(nil, {0, 20, 0, 16}, ui("^7Warning: some or all of the passives may be de-allocated due to changes in the tree.") .. "\n\n" ..
+		ui("Convert will replace all trees that are not Version %s.\nThis action cannot be undone."):format(locale.treeVersion(treeVersions[version].display)) .. "\n")
 	controls.convert = new("ButtonControl"):ButtonControl(nil, {-58, 105, 100, 20}, ui("Convert"), function()
 		self:ConvertAllToVersion(version)
 		main:ClosePopup()
@@ -697,7 +701,7 @@ function TreeTabClass:OpenVersionConvertAllPopup(version)
 	controls.cancel = new("ButtonControl"):ButtonControl(nil, {58, 105, 100, 20}, ui("Cancel"), function()
 		main:ClosePopup()
 	end)
-	main:OpenPopup(570, 140, "Convert all to Version "..treeVersions[version].display, controls, "convert", "edit")
+	main:OpenPopup(570, 140, ui("Convert all to Version %s"):format(locale.treeVersion(treeVersions[version].display)), controls, "convert", "edit")
 end
 
 function TreeTabClass:OpenImportPopup()
@@ -840,9 +844,9 @@ function TreeTabClass:OpenExportPopup()
 		controls.shrink.enabled = false
 		controls.shrink.label = "Shrinking..."
 		launch:DownloadPage("http://poeurl.com/shrink.php?url="..treeLink, function(response, errMsg)
-			controls.shrink.label = "Done"
+			controls.shrink.label = ui("Done")
 			if errMsg or not response.body:match("%S") then
-				main:OpenMessagePopup("PoEURL Shortener", "Failed to get PoEURL link. Try again later.")
+				main:OpenMessagePopup(ui("PoEURL Shortener"), ui("Failed to get PoEURL link. Try again later."))
 			else
 				treeLink = "http://poeurl.com/"..response.body
 				controls.edit:SetText(treeLink)
@@ -1013,23 +1017,36 @@ function TreeTabClass:ModifyNodePopup(selectedNode)
 	controls.showLegacyTattoo.state = self.showLegacyTattoo
 end
 
+function TreeTabClass:SelectMasteryEffect(node, effectId, path)
+	local spec = self.build.spec
+	local effect = spec.tree.masteryEffects[effectId]
+	local available = node.type == "Mastery" and effect and node.masteryEffects
+		and isValueInArrayPred(node.masteryEffects, function(option) return option.effect == effectId end)
+	if not available then return nil, "This effect is not offered by the mastery. Use inspect_passive to list its effects." end
+	local assigned = isValueInTable(spec.masterySelections, effectId)
+	if assigned and assigned ~= node.id then
+		return nil, "This effect is already selected at mastery node " .. assigned .. "."
+	end
+	if not node.alloc and not node.path then return nil, "This mastery has no valid path from the current tree." end
+
+	node.sd = effect.sd
+	node.allMasteryOptions = false
+	node.reminderText = { "Tip: Right click to select a different effect" }
+	spec.tree:ProcessStats(node)
+	spec.masterySelections[node.id] = effectId
+	if not node.alloc then spec:AllocNode(node, path) end
+	spec:AddUndoState()
+	self.modFlag = true
+	self.build.buildFlag = true
+	return true
+end
+
 function TreeTabClass:SaveMasteryPopup(node, listControl)
-		if listControl.selValue == nil then
-			return
-		end
-		local effect = self.build.spec.tree.masteryEffects[listControl.selValue.id]
-		node.sd = effect.sd
-		node.allMasteryOptions = false
-		node.reminderText = { "Tip: Right click to select a different effect" }
-		self.build.spec.tree:ProcessStats(node)
-		self.build.spec.masterySelections[node.id] = effect.id
-		if not node.alloc then
-			self.build.spec:AllocNode(node, self.viewer.tracePath and node == self.viewer.tracePath[#self.viewer.tracePath] and self.viewer.tracePath)
-		end
-		self.build.spec:AddUndoState()
-		self.modFlag = true
-		self.build.buildFlag = true
+	if not listControl.selValue then return end
+	local path = self.viewer.tracePath
+	if self:SelectMasteryEffect(node, listControl.selValue.id, path and node == path[#path] and path) then
 		main:ClosePopup()
+	end
 end
 
 function TreeTabClass:OpenMasteryPopup(node, viewPort)
@@ -1042,7 +1059,22 @@ function TreeTabClass:OpenMasteryPopup(node, viewPort)
 	for _, effect in pairs(node.masteryEffects) do
 		local assignedNodeId = isValueInTable(self.build.spec.masterySelections, effect.effect)
 		if not assignedNodeId or assignedNodeId == node.id then
-			t_insert(effects, {label = t_concat(effect.stats, " / "), id = effect.effect})
+			local labels = {}
+			local original = t_concat(effect.stats, "\n")
+			local joined = #effect.stats > 1 and locale.stat(original) or original
+			if joined == original and #effect.stats > 1 then
+				local flat = (original:gsub("\n", " "))
+				local reviewed = ui(flat)
+				if reviewed ~= flat then joined = reviewed end
+			end
+			if joined ~= original then
+				labels[1] = joined:gsub("\n", " ")
+			else
+				for _, row in ipairs(locale.treeEntries(effect.stats, nil, nil, nil, "mastery", effect.effect)) do
+					t_insert(labels, (row.text:gsub("\n", " ")))
+				end
+			end
+			t_insert(effects, {label = t_concat(labels, " / "), id = effect.effect})
 		end
 	end
 	--Check to make sure that the effects list has a potential mod to apply to a mastery
@@ -1055,7 +1087,7 @@ function TreeTabClass:OpenMasteryPopup(node, viewPort)
 			main:ClosePopup()
 		end)
 		controls.effect = new("PassiveMasteryControl"):PassiveMasteryControl({"TOPLEFT",nil,"TOPLEFT"}, {6, 25, 0, passiveMasteryControlHeight}, effects, self, node, controls.save)
-		main:OpenPopup(controls.effect.width + 12, controls.effect.height + 60, node.name, controls, nil, nil, "close")
+		main:OpenPopup(controls.effect.width + 12, controls.effect.height + 60, locale.passive(node.name), controls, nil, nil, "close")
 	end
 end
 
@@ -1190,6 +1222,7 @@ function TreeTabClass:FindTimelessJewel()
 	local timelessData = self.build.timelessData
 	local controls = { }
 	local modData = { }
+	local modByLabel = { }
 	local ignoredMods = { "Might of the Vaal", "Legacy of the Vaal", "Strength", "Add Strength", "Dex", "Add Dexterity", "Devotion", "Price of Glory", "Ward" }
 	local totalMods = { [2] = "Strength", [3] = "Dexterity", [4] = "Devotion" }
 	local totalModIDs = {
@@ -1319,7 +1352,7 @@ function TreeTabClass:FindTimelessJewel()
 	t_insert(abyssAscendancyOptions, 1, { label = "Any" })
 	local jewelSockets = { }
 	t_insert(jewelSockets, {
-		label = "All Sockets",
+		label = ui("All Sockets"),
 		keystone = "Multi-Socket Search",
 		id = -1
 	})
@@ -1373,6 +1406,7 @@ function TreeTabClass:FindTimelessJewel()
 
 	local function buildMods()
 		wipeTable(modData)
+		wipeTable(modByLabel)
 		local smallModData = { }
 		for _, node in pairs(legionNodes) do
 			if node.id:match("^" .. timelessData.jewelType.name .. "_.+")
@@ -1381,6 +1415,7 @@ function TreeTabClass:FindTimelessJewel()
 				if node["not"] then
 					t_insert(modData, {
 						label = node.dn .. "                                                " .. node.sd[1],
+						name = node.dn,
 						descriptions = copyTable(node.sd),
 						type = timelessData.jewelType.name,
 						id = node.id
@@ -1423,6 +1458,9 @@ function TreeTabClass:FindTimelessJewel()
 		t_insert(modData, 1, { label = "..." })
 		for i = 1, #smallModData do
 			modData[#modData + 1] = smallModData[i]
+		end
+		for _, entry in ipairs(modData) do
+			modByLabel[entry.label] = entry
 		end
 	end
 
@@ -1539,6 +1577,8 @@ function TreeTabClass:FindTimelessJewel()
 		timelessData.devotionVariant2 = index
 	end)
 	controls.devotionSelect2.selIndex = timelessData.devotionVariant2
+	controls.devotionSelect1.displayText = locale.timelessStat
+	controls.devotionSelect2.displayText = locale.timelessStat
 
 	local rowSpacing = 6
 	local rowHeight = 17
@@ -1595,6 +1635,7 @@ function TreeTabClass:FindTimelessJewel()
 		end
 	end)
 	controls.jewelSelect.selIndex = timelessData.jewelType.id
+	controls.jewelSelect.displayText = locale.base
 	controls.jewelSelectLabel = new("LabelControl"):LabelControl({"RIGHT", controls.jewelSelect, "LEFT"}, {-labelSpacing, 0, 0, labelHeight}, ui("^7Jewel Type:"))
 	
 
@@ -1603,6 +1644,17 @@ function TreeTabClass:FindTimelessJewel()
 		self.build.modFlag = true
 	end)
 	controls.conquerorSelect.selIndex = timelessData.conquerorType.id
+	controls.conquerorSelect.displayText = function(label)
+		local translated = ui(label)
+		if translated ~= label then return translated end
+		local name, keystone = label:match("^(.-) %((.+)%)$")
+		if not name then return label end
+		local localName, localKeystone = locale.gem(name), locale.passive(keystone)
+		if localName ~= name or localKeystone ~= keystone then
+			return localName .. "（" .. localKeystone .. "）"
+		end
+		return label
+	end
 	controls.conquerorSelectLabel = new("LabelControl"):LabelControl({"RIGHT", controls.conquerorSelect, "LEFT"}, {-labelSpacing, 0, 0, labelHeight}, ui("^7Conqueror:"))
 	controls.conquerorSelect.tooltipFunc = function(tt, _, idx, val)
 		tt:Clear()
@@ -1655,6 +1707,10 @@ function TreeTabClass:FindTimelessJewel()
 		setAllocatedNodes() -- reset list when changing sockets
 		self.build.modFlag = true
 	end, self.build, socketViewer)
+	controls.socketSelect.displayText = function(label)
+			local marker, name, id = label:match("^(#?%s*)(.-)(: %d+)$")
+			return name and (marker .. ui(locale.passive(name)) .. id) or ui(label)
+	end
 	-- we need to search through `jewelSockets` for the correct `id` as the `idx` can become stale due to dynamic sorting
 	for idx, jewelSocket in ipairs(jewelSockets) do
 		if jewelSocket.id == timelessData.jewelSocket.id then
@@ -1693,9 +1749,9 @@ function TreeTabClass:FindTimelessJewel()
 	controls.socketAllocateLabel = new("LabelControl"):LabelControl({"RIGHT", controls.socketAllocate, "LEFT"}, {-labelSpacing, 0, 0, labelHeight}, ui("^7Socket Jewel:"))
 	controls.socketAllocate.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
-		tooltip:AddLine(16, "^7Double clicking a result also equips the jewel in its jewel socket.")
-		tooltip:AddLine(16, "^7The socket must be allocated on your current tree; if it isn't, the jewel is only added to your item list.")
-		tooltip:AddLine(16, "^7A jewel already in that socket is replaced.")
+		tooltip:AddLine(16, ui("^7Double clicking a result also equips the jewel in its jewel socket."))
+		tooltip:AddLine(16, ui("^7The socket must be allocated on your current tree; if it isn't, the jewel is only added to your item list."))
+		tooltip:AddLine(16, ui("^7A jewel already in that socket is replaced."))
 	end
 	controls.socketAllocate.state = timelessData.socketAllocate
 
@@ -1707,7 +1763,7 @@ function TreeTabClass:FindTimelessJewel()
 		end,
 		0,
 		16,
-	}, "^7Protect allocated nodes from changing:")
+	}, ui("^7Protect allocated nodes from changing:"))
 	-- set shown and list on load
 	if controls.socketFilter.state then
 		setAllocatedNodes()
@@ -1732,6 +1788,7 @@ function TreeTabClass:FindTimelessJewel()
 		end
 		updateSearchList(t_concat(searchLines, "\n"), false)
 	end)
+	controls.abyssAscendancySelect.displayText = locale.timelessStat
 	controls.abyssAscendancySelect.selIndex = 1
 	for _, searchRow in ipairs(searchListTbl) do
 		for optionIndex, option in ipairs(abyssAscendancyOptions) do
@@ -1791,7 +1848,7 @@ function TreeTabClass:FindTimelessJewel()
 				tooltip:AddLine(16, ui("^7For nodes with multiple stats this slider controls the weight of the first stat listed."))
 			else
 				tooltip:AddLine(16, ui("^7This slider controls the weight of the following stat:"))
-				tooltip:AddLine(16, "^7        " .. nodeSliderStatLabel)
+				tooltip:AddLine(16, "^7        " .. locale.timelessStat(nodeSliderStatLabel))
 			end
 		end
 	end
@@ -1820,7 +1877,7 @@ function TreeTabClass:FindTimelessJewel()
 				tooltip:AddLine(16, ui("^7For nodes with multiple stats this slider controls the weight of the second stat listed."))
 			else
 				tooltip:AddLine(16, ui("^7This slider controls the weight of the following stat:"))
-				tooltip:AddLine(16, "^7        " .. nodeSlider2StatLabel)
+				tooltip:AddLine(16, "^7        " .. locale.timelessStat(nodeSlider2StatLabel))
 			end
 		end
 	end
@@ -1923,7 +1980,7 @@ function TreeTabClass:FindTimelessJewel()
 				controls.nodeSlider2.val = 0
 				controls.nodeSlider2Value.label = s_format("^9%.3f", 0)
 			else
-				controls.nodeSlider2Label.label = "^7Secondary Node Weight:"
+				controls.nodeSlider2Label.label = ui("^7Secondary Node Weight:")
 				controls.nodeSlider2Value.label = s_format("^7%.3f", controls.nodeSlider2.val * 10)
 			end
 			controls.nodeSlider2.enabled = statCount > 1
@@ -1954,12 +2011,27 @@ function TreeTabClass:FindTimelessJewel()
 			self.build.modFlag = true
 		end
 	end)
+	controls.nodeSelect.displayText = function(label)
+		local entry = modByLabel[label]
+		local descriptions = entry and entry.descriptions
+		if entry and entry.name then
+			local parts = {}
+			for _, line in ipairs(descriptions) do t_insert(parts, locale.timelessStat(line)) end
+			return locale.passive(entry.name) .. "  " .. t_concat(parts, " / ")
+		end
+		local localized = locale.timelessStat(label)
+		if localized == label and descriptions and #descriptions == 1 then
+			local description = locale.timelessStat(descriptions[1])
+			if description ~= descriptions[1] then return description end
+		end
+		return localized
+	end
 	controls.nodeSelectLabel = new("LabelControl"):LabelControl({"RIGHT", controls.nodeSelect, "LEFT"}, {-labelSpacing, 0, 0, labelHeight}, ui("^7Search for Node:"))
 	controls.nodeSelect.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
 		if mode ~= "OUT" and value.descriptions then
 			for _, line in ipairs(value.descriptions) do
-				tooltip:AddLine(16, "^7" .. line)
+				tooltip:AddLine(16, "^7" .. locale.timelessStat(line))
 			end
 		end
 	end
@@ -2135,8 +2207,13 @@ function TreeTabClass:FindTimelessJewel()
 	local fallbackWeightsList = { }
 	for _, stat in ipairs(data.powerStatList) do
 		if not stat.ignoreForItems and stat.label ~= "Name" then
+			local label = ui(stat.label)
+			local minionStat = stat.label:match("^Minion (.+)$")
+			if label == stat.label and minionStat then
+				label = ui("Minion %s"):format(ui(minionStat))
+			end
 			t_insert(fallbackWeightsList, {
-				label = "Sort by " .. stat.label,
+				label = ui("Sort by %s"):format(label),
 				stat = stat.stat,
 				transform = stat.transform,
 			})
@@ -2163,7 +2240,7 @@ function TreeTabClass:FindTimelessJewel()
 	controls.totalMinimumWeightLabel = new("LabelControl"):LabelControl({"RIGHT", controls.totalMinimumWeight, "LEFT"}, {-labelSpacing, 0, 0, labelHeight}, ui("^7Total Minimum Weight:"))
 	controls.totalMinimumWeight.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
-		tooltip:AddLine(16, "^7Optional: Only show results where total weight meets or exceeds this value.")
+		tooltip:AddLine(16, ui("^7Optional: Only show results where total weight meets or exceeds this value."))
 	end
 	
 	local listWidth = 500
@@ -2195,7 +2272,7 @@ function TreeTabClass:FindTimelessJewel()
 
 	controls.searchListButton = new("ButtonControl"):ButtonControl(
 		{ "BOTTOMLEFT", nil, "BOTTOMLEFT" },
-		{ edgePadding, listYOffset - listHeight - rowSpacing, 106, buttonHeight }, "^7Desired Nodes", function()
+		{ edgePadding, listYOffset - listHeight - rowSpacing, 106, buttonHeight }, ui("^7Desired Nodes"), function()
 			if controls.searchListFallback.shown then
 			controls.searchListFallback.shown = false
 			controls.searchListFallback.enabled = false
@@ -2205,10 +2282,8 @@ function TreeTabClass:FindTimelessJewel()
 	end)
 	controls.searchListButton.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
-		tooltip:AddLine(16,
-			"^7This contains a list of your desired nodes along with their primary, secondary, and minimum weights.")
-		tooltip:AddLine(16,
-			"^7This list can be updated manually or by selecting the node you want to update via the search dropdown list and then moving the node weight sliders.")
+		tooltip:AddLine(16, ui("^7This contains a list of your desired nodes along with their primary, secondary, and minimum weights."))
+		tooltip:AddLine(16, ui("^7This list can be updated manually or by selecting the node you want to update via the search dropdown list and then moving the node weight sliders."))
 	end
 	controls.searchListButton.locked = function() return controls.searchList.shown end
 
@@ -2217,7 +2292,7 @@ function TreeTabClass:FindTimelessJewel()
 		controls.searchList.enabled = false
 		controls.searchListFallback.shown = true
 		controls.searchListFallback.enabled = true
-		controls.searchListFallbackButton.label = "^7Fallback Nodes"
+		controls.searchListFallbackButton.label = ui("^7Fallback Nodes")
 	end)
 	controls.searchListFallbackButton.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
@@ -2333,12 +2408,12 @@ function TreeTabClass:FindTimelessJewel()
 		OpenURL(url)
 		Copy(url)
 
-		controls.searchTradeButton.label = "Open Next Trade URL"
+		controls.searchTradeButton.label = ui("Open Next Trade URL")
 	end)
 	controls.searchTradeButton.enabled = timelessData.searchResults and #timelessData.searchResults > 0
 	controls.searchTradeButton.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
-		tooltip:AddLine(16, "^7Click to generate and open a trade URL for searching for jewels in this list.")
+		tooltip:AddLine(16, ui("^7Click to generate and open a trade URL for searching for jewels in this list."))
 		tooltip:AddLine(16, ui("^7Paste the URL in a web browser to search."))
 		tooltip:AddLine(16, "")
 		tooltip:AddLine(16, ui("^7You can click to select a row so that search begins from there."))
@@ -2351,6 +2426,7 @@ function TreeTabClass:FindTimelessJewel()
 	end)
 	controls.searchTradeLeagueLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", controls.searchTradeLeagueSelect, "TOPLEFT" },
 		{ -labelSpacing, 0, 0, labelHeight }, ui("^7League:"))
+	controls.searchTradeLeagueSelect.displayText = locale.itemLeague
 	-- Realm selection
 	self.realmList = {
 		"PC", "Sony", "Xbox"
@@ -2424,6 +2500,7 @@ function TreeTabClass:FindTimelessJewel()
 		{ 0, -rowSpacing, 205, buttonHeight }, tradeTypes, function(index, value)
 			self.tradeTypeIndex = index
 		end)
+	controls.tradeTypeSelection.displayText = ui
 	-- remember previous choice
 	self.tradeTypeIndex = self.tradeTypeIndex or 1
 	controls.tradeTypeSelection:SetSel(self.tradeTypeIndex)
@@ -2433,14 +2510,14 @@ function TreeTabClass:FindTimelessJewel()
 		{ 0, -rowSpacing, 19 }, nil, function(state)
 		self.lastSearchMore = state
 	end,
-		"By default, this tool only searches for 4 or 10 (depending on conqueror) seeds at once to preserve sorting.\nThis option searches up to 180 or 60 seeds at once if you don't care about the sorting.",
+		ui("By default, this tool only searches for 4 or 10 (depending on conqueror) seeds at once to preserve sorting.\nThis option searches up to 180 or 60 seeds at once if you don't care about the sorting."),
 		false)
 	-- remember previous choice
 	if self.lastSearchMore then
 		controls.searchMore.state = self.lastSearchMore
 	end
 	controls.searchMoreLabel = new("LabelControl"):LabelControl({ "RIGHT", controls.searchMore, "LEFT" },
-		{ -labelSpacing, 0, 0, labelHeight }, "^7Search Maximum Amount:")
+		{ -labelSpacing, 0, 0, labelHeight }, ui("^7Search Maximum Amount:"))
 
 	-- Helper function to search a single socket
 	local function searchSingleSocket(socketId, socketInfo)
@@ -2853,7 +2930,7 @@ function TreeTabClass:FindTimelessJewel()
 			
 			controls.searchTradeButton.enabled = timelessData.searchResults and #timelessData.searchResults > 0
 			controls.searchTradeButton.lastSearch = nil
-			controls.searchTradeButton.label = "Open Trade URL"
+			controls.searchTradeButton.label = ui("Open Trade URL")
 			controls.searchResults.highlightIndex = nil
 			controls.searchResults.selIndex = 1
 		else
@@ -2878,7 +2955,7 @@ function TreeTabClass:FindTimelessJewel()
 				t_sort(timelessData.searchResults, function(a, b) return a.total > b.total end)
 				controls.searchTradeButton.enabled = timelessData.searchResults and #timelessData.searchResults > 0
 				controls.searchTradeButton.lastSearch = nil
-				controls.searchTradeButton.label = "Open Trade URL"
+				controls.searchTradeButton.label = ui("Open Trade URL")
 				controls.searchResults.highlightIndex = nil
 				controls.searchResults.selIndex = 1
 			end

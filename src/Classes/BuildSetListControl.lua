@@ -4,7 +4,8 @@
 -- Build set list control.
 --
 
-local ui = require("Modules.Localization").ui
+local locale = require("Modules.Localization")
+local ui = locale.ui
 local t_insert = table.insert
 
 ---@class BuildSetListControl: ListControl
@@ -173,13 +174,10 @@ end
 function BuildSetListClass:GetRowValue(column, index, spec)
 	if column == 1 then
 		local used = spec:CountAllocNodes()
-		return (spec.treeVersion ~= latestTreeVersion and ("[" .. treeVersions[spec.treeVersion].display .. "] ") or "")
-			.. (spec.title or "Default")
-			..
-			" (" ..
-			(spec.curAscendClassName ~= "None" and spec.curAscendClassName or spec.curClassName) ..
-			", " .. used .. " points)"
-			.. (index == self.buildMode.activeLoadout and "  ^9(Current)" or "")
+		local class = spec.curAscendClassName ~= "None" and spec.curAscendClassName or spec.curClassName
+		return (spec.treeVersion ~= latestTreeVersion and ("[" .. locale.treeVersion(treeVersions[spec.treeVersion].display) .. "] ") or "")
+			.. (spec.title or ui("Default")) .. ui(" (%s, %d points)"):format(ui(class), used)
+			.. (index == self.buildMode.activeLoadout and "  ^9" .. ui("(Current)") or "")
 	end
 end
 

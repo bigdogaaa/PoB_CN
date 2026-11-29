@@ -418,7 +418,7 @@ function ExtBuildListControlClass:Draw(viewPort, noTooltip)
 				end
 
 				if build.previewLink then
-					local previewButton = new("ButtonControl"):ButtonControl(nil, { x + 50, currentHeight - self.controls.scrollBarV.offset, 60, 20 }, "Preview", function()
+					local previewButton = new("ButtonControl"):ButtonControl(nil, { x + 50, currentHeight - self.controls.scrollBarV.offset, 60, 20 }, ui("Preview"), function()
 							OpenURL(build.previewLink)
 					end)
 					t_insert(self.controls, previewButton)

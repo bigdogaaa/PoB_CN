@@ -19,13 +19,17 @@ local ItemListClass = newClass("ItemListControl", "ListControl")
 function ItemListClass:ItemListControl(anchor, rect, itemsTab, forceTooltip)
 	self:ListControl(anchor, rect, 16, "VERTICAL", true, itemsTab.itemOrderList, forceTooltip)
 	self.itemsTab = itemsTab
-	self.defaultText = "^x7F7F7FThis is the list of items that have been added to this build.\nYou can add items to this list by dragging them from\none of the other lists, or by clicking 'Add to build' when\nviewing an item."
+	self.defaultText = ui("^x7F7F7FThis is the list of items that have been added to this build.\nYou can add items to this list by dragging them from\none of the other lists, or by clicking 'Add to build' when\nviewing an item.")
 	self.dragTargetList = { }
 	self.reserveIconSpace = true
 	self.controls.loadoutFilter = new("DropDownControl"):DropDownControl({"BOTTOMLEFT",self,"TOPLEFT"}, {0, -2, 110, 18}, nil, function()
 		self:UpdateList()
 	end)
 	self.controls.loadoutFilter.enableDroppedWidth = true
+	self.controls.loadoutFilter.displayText = function(label)
+		if label == "Any Loadout" or label == "Current Loadout" or label == "Unused Items" then return ui(label) end
+		return label
+	end
 	self.controls.sort = new("ButtonControl"):ButtonControl({"LEFT",self.controls.loadoutFilter,"RIGHT"}, {4, 0, 42, 18}, ui("Sort"), function()
 		itemsTab:SortItemList()
 		self:UpdateList()
@@ -346,10 +350,12 @@ end
 
 function ItemListClass:OnSelDelete(index, itemId)
 	local item = self.itemsTab.items[itemId]
+	local name = gameText.item(item)
+	local question = "\n" .. ui("Are you sure you want to delete it?")
 	local equipSlot, equipSet = self.itemsTab:GetEquippedSlotForItem(item)
 	if equipSlot then
-		local inSet = equipSet and (" in set '"..(equipSet.title or "Default").."'") or ""
-		main:OpenConfirmPopup("Delete Item", item.name.." is currently equipped in "..equipSlot.label..inSet..".\nAre you sure you want to delete it?", "Delete", function()
+		local inSet = equipSet and ui(" in set '%s'"):format(equipSet.title or ui("Default")) or ""
+		main:OpenConfirmPopup(ui("Delete Item"), ui("%s is currently equipped in %s%s."):format(name, equipSlot.label, inSet)..question, ui("Delete"), function()
 			self.itemsTab:DeleteItem(item)
 			self.selIndex = nil
 			self.selValue = nil
@@ -358,8 +364,8 @@ function ItemListClass:OnSelDelete(index, itemId)
 	else
 		local equipSet = self:FindEquippedAbyssJewel(itemId, true)
 		if equipSet then
-			local inSet = equipSet and (" in set '"..(equipSet.title or "Default").."'") or ""
-			main:OpenConfirmPopup("Delete Item", item.name.." is currently equipped in an Abyssal Socket"..inSet..".\nAre you sure you want to delete it?", "Delete", function()
+			local inSet = ui(" in set '%s'"):format(equipSet.title or ui("Default"))
+			main:OpenConfirmPopup(ui("Delete Item"), ui("%s is currently equipped in an Abyssal Socket%s."):format(name, inSet)..question, ui("Delete"), function()
 				self.itemsTab:DeleteItem(item)
 				self.selIndex = nil
 				self.selValue = nil
@@ -368,7 +374,7 @@ function ItemListClass:OnSelDelete(index, itemId)
 		else
 			local equipTree = self:FindSocketedJewel(itemId, true)
 			if equipTree then
-				main:OpenConfirmPopup("Delete Item", item.name.." is currently equipped in passive tree '"..equipTree.."'.\nAre you sure you want to delete it?", "Delete", function()
+				main:OpenConfirmPopup(ui("Delete Item"), ui("%s is currently equipped in passive tree '%s'."):format(name, equipTree)..question, ui("Delete"), function()
 					self.itemsTab:DeleteItem(item)
 					self.selIndex = nil
 					self.selValue = nil

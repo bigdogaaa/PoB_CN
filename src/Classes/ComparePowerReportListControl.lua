@@ -8,6 +8,7 @@ local t_insert = table.insert
 local t_sort = table.sort
 
 ---@class ComparePowerReportListControl: ListControl
+local ui = require("Modules.Localization").ui
 local ComparePowerReportListClass = newClass("ComparePowerReportListControl", "ListControl")
 
 function ComparePowerReportListClass:ComparePowerReportListControl(anchor, rect)
@@ -16,15 +17,15 @@ function ComparePowerReportListClass:ComparePowerReportListControl(anchor, rect)
 	local width = rect[3]
 	self.impactColumn = { width = width * 0.22, label = "", sortable = true }
 	self.colList = {
-		{ width = width * 0.10, label = "Category", sortable = true },
-		{ width = width * 0.44, label = "Name" },
+		{ width = width * 0.10, label = ui("Category"), sortable = true },
+		{ width = width * 0.44, label = ui("Name") },
 		self.impactColumn,
-		{ width = width * 0.06, label = "Points", sortable = true },
-		{ width = width * 0.14, label = "Per Point", sortable = true },
+		{ width = width * 0.06, label = ui("Points"), sortable = true },
+		{ width = width * 0.14, label = ui("Per Point"), sortable = true },
 	}
 	self.colLabels = true
 	self.showRowSeparators = true
-	self.statusText = "Select a metric above to generate the power report."
+	self.statusText = ui("Select a metric above to generate the power report.")
 	return self
 end
 
@@ -36,10 +37,10 @@ function ComparePowerReportListClass:SetReport(stat, report)
 		if report and #report > 0 then
 			self.statusText = nil
 		else
-			self.statusText = "No differences found."
+			self.statusText = ui("No differences found.")
 		end
 	else
-		self.statusText = "Select a metric above to generate the power report."
+		self.statusText = ui("Select a metric above to generate the power report.")
 	end
 
 	self:ReList()
@@ -48,7 +49,7 @@ end
 
 function ComparePowerReportListClass:SetProgress(progress)
 	if progress < 100 then
-		self.statusText = "Calculating... " .. progress .. "%"
+	self.statusText = ui("Calculating... ") .. progress .. "%"
 		self.list = {}
 	end
 end

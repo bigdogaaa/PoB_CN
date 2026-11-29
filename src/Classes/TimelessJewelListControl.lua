@@ -1,3 +1,4 @@
+local displayUi = require("Modules.Localization").ui
 -- Path of Building
 --
 -- Class: Timeless Jewel List Control
@@ -297,7 +298,7 @@ function TimelessJewelListControlClass:AddValueTooltip(tooltip, index, data)
 	tooltip:Clear()
 	if not self.noTooltip then
 		if self.list[index].label:match("B2B2B2") == nil then
-			tooltip:AddLine(16, "^7Double click to add this jewel to your build.")
+			tooltip:AddLine(16, displayUi("^7Double click to add this jewel to your build."))
 			if self.build.timelessData.socketAllocate then
 				if socket and self.build.spec.allocNodes[socketId] then
 					tooltip:AddLine(16, "^7It will be socketed into " .. (data.socketLabel or self.sharedList.socket.label or socketId) .. ".")
@@ -319,7 +320,7 @@ function TimelessJewelListControlClass:AddValueTooltip(tooltip, index, data)
 			end
 		end
 		if next(sortedNodeLists) then
-			tooltip:AddLine(16, "^7Node List:")
+			tooltip:AddLine(16, displayUi("^7Node List:"))
 			for _, sortedNodeList in pairs(sortedNodeLists) do
 				tooltip:AddLine(16, sortedNodeList)
 			end

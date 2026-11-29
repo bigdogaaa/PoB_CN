@@ -9,20 +9,69 @@ local function dictionary(name)
 end
 local words = dictionary("zh-CN")
 local affixes = dictionary("affix-names")
+local equipment = dictionary("equipment-client")
+local clientDetails = dictionary("detail-text-client")
+local worldNames = dictionary("world-text-client")
+local reviewedDetails = dictionary("detail-text-review")
+local variantNames = require("Plugins.Chinese.ItemVariantTerms")
+local flavourFallback = require("Plugins.Chinese.ItemFlavour")
+local clientLabels = {}
 
 for name, chinese in pairs(words.gem) do
 	words.gem[name] = chinese:gsub("%(辅%)", "（辅）")
 end
+for _, dictionary in ipairs({ words.gem, words.passive, words.item }) do
+	for english, chinese in pairs(dictionary) do
+		local key = english:lower()
+		local existing = clientLabels[key]
+		if existing == nil then
+			clientLabels[key] = chinese
+		elseif existing ~= chinese then
+			clientLabels[key] = false
+		end
+	end
+end
 
 return function()
 	local text = {}
+	function text.clientItemLabel(name)
+		local key = name:lower()
+		return clientLabels[key] or clientLabels[key .. " support"] or name
+	end
 
 	function text.passive(name)
-		return words.passive[name] or name
+		return worldNames.passive[name] or words.passive[name] or clientDetails[name] or reviewedDetails[name] or words.stat[name] or name
+	end
+
+	function text.minion(name, id)
+		local corpse = words.item[name .. " Corpse"]
+		return worldNames.minion_by_id[id] or worldNames.minion[name] or words.item[name]
+			or (corpse and (corpse:gsub("的尸体$", ""):gsub("尸体$", ""))) or text.gem(name)
+	end
+
+	function text.area(name)
+		local area, qualifier = name:match("^(.-) %((.+)%)$")
+		local act = qualifier and qualifier:match("^Act (%d+)$")
+		if area and qualifier == "Map" then
+			return (worldNames.area[area] or area) .. "（地图）"
+		elseif area and act then
+			return (worldNames.area[area] or area) .. "（第 " .. act .. " 章）"
+		end
+		return worldNames.area[name] or text.ui(name)
 	end
 
 	function text.gem(name)
-		return words.gem[name] or words.gem[name .. " Support"] or name
+		if type(name) ~= "string" then return name end
+		local label = words.gem[name] or words.gem[name .. " Support"] or clientDetails[name]
+			or reviewedDetails[name] or variantNames[name] or (text.ui and text.ui(name)) or name
+		if label == name then
+			local actor, skill = name:match("^(.-): (.+)$")
+			if actor then
+				local localActor, localSkill = text.minion(actor), text.gem(skill)
+				if localActor ~= actor or localSkill ~= skill then return localActor .. "：" .. localSkill end
+			end
+		end
+		return label
 	end
 
 	function text.group(group)
@@ -36,18 +85,54 @@ return function()
 	end
 
 	function text.description(line)
-		return words.skillDescription[line] or line
+		if type(line) ~= "string" then return line end
+		local detail = clientDetails[line] or words.skillDescription[line] or reviewedDetails[line:match("^%s*(.-)%s*$")]
+		if detail then return detail end
+		local reminder = clientDetails[line:match("^%((.+)%)$")]
+		if reminder then return "（" .. reminder .. "）" end
+		if line:find("\n", 1, true) then return (line:gsub("[^\n]+", text.description)) end
+		return line
 	end
 
 	function text.base(name)
-		return words.item[name] or name
+		local foulborn = name:match("^Foulborn (.+)$")
+		if foulborn then
+			local title = text.base(foulborn)
+			if title ~= foulborn then return "秽生·" .. title end
+		end
+		return equipment.item[name] or equipment.base[name] or words.item[name] or name
+	end
+
+	function text.itemFlavour(id, lines, base)
+		local localized = equipment.flavour[id] or equipment.base_flavour[base] or flavourFallback[id] or lines
+		local clean = {}
+		for index, line in ipairs(localized) do
+			clean[index] = line:gsub("<default>{([^}]+)}", "%1")
+		end
+		return clean
+	end
+
+	function text.itemSourceTerm(name)
+		return equipment.upgrade_terms[name] or text.base(name)
+	end
+
+	function text.itemBase(item)
+		return (item.base and equipment.base_by_id[item.base.baseId])
+			or text.base((item.baseName:gsub(" %(.+%)", "")))
 	end
 
 	function text.item(item)
-		local base = item.baseName and text.base((item.baseName:gsub(" %(.+%)", "")))
+		local base = item.baseName and text.itemBase(item)
+		if base and item.type == "Viscera" then
+			local tier = item.name:match("^(Greater) ") or item.name:match("^(Lesser) ")
+			if tier and base == text.base(item.baseName) then
+				return (tier == "Greater" and "高阶" or "低阶") .. base
+			end
+			return base
+		end
 		if item.title and base then
 			local title = item.rarity == "UNIQUE" or item.rarity == "RELIC"
-			return (title and text.base(item.title) or item.title) .. ", " .. base
+			return (title and text.base(item.title) or text.itemTitle(item)) .. ", " .. base
 		end
 		if base and item.namePrefix and item.nameSuffix then
 			local suffix = item.nameSuffix:match("^%s*(.-)%s*$")
@@ -66,15 +151,21 @@ return function()
 		Weapon = "武器", Helmet = "头盔", ["Body Armour"] = "胸甲", Gloves = "手套",
 		Boots = "鞋子", Amulet = "项链", Ring = "戒指", Belt = "腰带",
 		Flask = "药剂", Graft = "移植物", Abyssal = "深渊插槽",
+		Tincture = "萃取液", Charm = "咒符", Relic = "圣物", Socket = "插槽",
 	}
 
 	function text.slot(name)
+		local swap = name:match("^(.+) Swap$")
+		if swap then return text.slot(swap) .. "（备用）" end
 		local label, suffix = name:match("^(.-)(%s*#?%d*)$")
-		return slots[label] and slots[label] .. suffix or name
+		return slots[label] and slots[label] .. suffix or text.ui(name)
 	end
 
 	function text.setModifierProvider(provider)
 		local resolver, shape = require("Plugins.Chinese.ModifierText")(words.stat, provider, text.gem, text.passive)
+		text.itemImport, text.isLocalizedItem = require("Plugins.Chinese.ItemImport")(text, words, equipment, provider or {}, shape,
+			require("Plugins.Chinese.PobStatAdaptations").lines)
+		text.preserveItemUnicode = true
 		text.resolveStat = resolver
 		text.stat = function(line, modId) return (text.resolveStat(line, modId)) end
 		local identity = provider and provider.identity or {}
@@ -142,8 +233,13 @@ return function()
 			visualColor, marker = visualColor or color, marker or annotation
 			raw = raw and (raw .. "\n" .. row.line) or row.line
 			if index > first then
-				local label, source = text.identityStat("unique-block", title, raw, visualColor .. raw)
-				if label then result, last, origin, resultMarker = label, index, source, marker end
+				local label, source
+				if title then
+					label, source = text.identityStat("unique-block", title, raw, visualColor .. raw)
+				else
+					label, source = text.resolveStat(visualColor .. raw, nil, "exact")
+				end
+				if source then result, last, origin, resultMarker = label, index, source, marker end
 			end
 		end
 		return result, last, origin, resultMarker
@@ -229,6 +325,9 @@ return function()
 					row.text, row.source = official, source
 				end
 			end
+		end
+		for _, row in ipairs(rows) do
+			if not row.source and text.ui then row.text = text.ui(row.text) end
 		end
 		return rows
 	end

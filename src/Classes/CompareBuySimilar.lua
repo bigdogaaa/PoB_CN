@@ -33,9 +33,9 @@ local REALM_API_IDS = {
 
 -- Listed status display names and their API option values
 local LISTED_STATUS_OPTIONS = {
-	{ label = "Instant Buyout", apiValue = "securable" },
-	{ label = "Instant Buyout & In Person", apiValue = "available" },
-	{ label = "In Person (Online)", apiValue = "online" },
+	{ label = ui("Instant Buyout"), apiValue = "securable" },
+	{ label = ui("Instant Buyout & In Person"), apiValue = "available" },
+	{ label = ui("In Person (Online)"), apiValue = "online" },
 	{ label = "Any", apiValue = "any" },
 }
 local LISTED_STATUS_LABELS = { }
@@ -319,7 +319,7 @@ function M.openPopup(item, slotName, primaryBuild)
 	local defenceEntries = {}
 	if not isUnique and item.armourData and item.base and item.base.armour then
 		local defences = {
-			{ key = "Armour", label = "Armour", tradeKey = "ar" },
+			{ key = "Armour", label = ui("Armour"), tradeKey = "ar" },
 			{ key = "Evasion", label = "Evasion", tradeKey = "ev" },
 			{ key = "EnergyShield", label = "Energy Shield", tradeKey = "es" },
 			{ key = "Ward", label = "Ward", tradeKey = "ward" },
@@ -522,7 +522,7 @@ function M.openPopup(item, slotName, primaryBuild)
 		Copy(uri)
 		OpenURL(uri)
 	end, nil)
-	controls.search.tooltipText = "The URL is also copied to the clipboard."
+	controls.search.tooltipText = ui("The URL is also copied to the clipboard.")
 	controls.search.enabled = function()
 		return uri and uri ~= ""
 	end

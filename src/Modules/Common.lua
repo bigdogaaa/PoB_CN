@@ -302,12 +302,12 @@ end
 
 --- Clean item text by removing or replacing unsupported or redundant characters or sequences
 ---@param text string
+---@param preserveUnicode? boolean
 ---@return string
-function sanitiseText(text)
+function sanitiseText(text, preserveUnicode)
 	if not text then return nil end
-	-- Something something unicode support something grumble
-	-- Only do these replacements if a char from 128-255 or '<' is found first
-	return text:find("[\128-\255<]") and text
+	if not text:find("[\128-\255<]") then return text end
+	text = text
 		:gsub("%b<>", "")
 		:gsub("\226\128\144", "-") -- U+2010 HYPHEN
 		:gsub("\226\128\145", "-") -- U+2011 NON-BREAKING HYPHEN
@@ -319,6 +319,8 @@ function sanitiseText(text)
 		:gsub("\226\136\146", "-") -- U+2212 MINUS SIGN
 		:gsub("\195\164", "a") -- U+00E4 LATIN SMALL LETTER A WITH DIAERESIS
 		:gsub("\195\182", "o") -- U+00F6 LATIN SMALL LETTER O WITH DIAERESIS
+	if preserveUnicode and utf8.isvalid(text) then return text end
+	return text
 		-- single-byte: Windows-1252 and similar
 		:gsub("\150", "-") -- U+2013 EN DASH
 		:gsub("\151", "-") -- U+2014 EM DASH
@@ -326,7 +328,6 @@ function sanitiseText(text)
 		:gsub("\246", "o") -- U+00F6 LATIN SMALL LETTER O WITH DIAERESIS
 		-- unsupported
 		:gsub("[\128-\255]", "?")
-		or text
 end
 
 -- Convert int to 4 bytes string

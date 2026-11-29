@@ -271,7 +271,7 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 				self.spec:SetWindowTitleWithBuildClass()
 				self.buildFlag = true
 			else
-				main:OpenConfirmPopup(ui("Class Change"), "Changing class to "..value.label.." will reset your passive tree.\nThis can be avoided by connecting one of the "..value.label.." starting nodes to your tree.", ui("Continue"), function()
+				main:OpenConfirmPopup(ui("Class Change"), ui("Changing class to %s will reset your passive tree.\nThis can be avoided by connecting one of the %s starting nodes to your tree."):format(value.label, value.label), ui("Continue"), function()
 					self.spec:SelectClass(value.classId)
 					self.spec:AddUndoState()
 					self.spec:SetWindowTitleWithBuildClass()
@@ -333,6 +333,9 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 
 		self.controls.buildLoadouts:SelByValue(value)
 	end)
+	self.controls.buildLoadouts.displayText = function(label)
+		return (label == "Default" or label:sub(1, 4) == "^7^7") and ui(label) or label
+	end
 
 	if buildName == "~~temp~~" then
 		-- Remove temporary build file
@@ -501,7 +504,7 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 		if #self.controls.warnings.lines > 0 then
 			local count = 0
 			for _ in pairs(self.controls.warnings.lines) do count = count + 1 end
-			control.str = string.format(colorCodes.NEGATIVE.."%d Warnings", count)
+			control.str = string.format(colorCodes.NEGATIVE..ui("%d Warnings"), count)
 			local x, y = control:GetPos()
 			local width, height = control:GetSize()
 			DrawString(x, y + 2, "LEFT", 16, "FIXED", control.str)
@@ -1093,9 +1096,9 @@ function buildMode:EstimatePlayerProgress()
 			or level < 90 and "\nLabyrinth: Uber Lab"
 			or ""
 
-		if PointsUsed > usedMax then InsertIfNew(self.controls.warnings.lines, "You have too many passive points allocated") end
-		if AscUsed > ascMax then InsertIfNew(self.controls.warnings.lines, "You have too many ascendancy points allocated") end
-		if SecondaryAscUsed > secondaryAscMax then InsertIfNew(self.controls.warnings.lines, "You have too many secondary ascendancy points allocated") end
+		if PointsUsed > usedMax then InsertIfNew(self.controls.warnings.lines, ui("You have too many passive points allocated")) end
+		if AscUsed > ascMax then InsertIfNew(self.controls.warnings.lines, ui("You have too many ascendancy points allocated")) end
+		if SecondaryAscUsed > secondaryAscMax then InsertIfNew(self.controls.warnings.lines, ui("You have too many secondary ascendancy points allocated")) end
 		self.Act = level < 90 and act <= 10 and act or "Endgame"
 
 		self.controls.pointDisplay.str = string.format("%s%3d / %3d   %s%d / %d",
@@ -1140,6 +1143,7 @@ function buildMode:GetArgs()
 end
 
 function buildMode:CloseBuild()
+	if self.detached then error("Could not load the detached build.", 0) end
 	main:SetWindowTitleSubtext()
 	main:SetMode("LIST", self.dbFileName and self.buildName, self.dbFileSubPath)
 end
@@ -1565,19 +1569,19 @@ end
 function buildMode:OpenConversionPopup()
 	local controls = { }
 	local currentVersion = treeVersions[latestTreeVersion].display
-	controls.note = new("LabelControl"):LabelControl(nil, {0, 20, 0, 16}, colorCodes.TIP..[[
+	controls.note = new("LabelControl"):LabelControl(nil, {0, 20, 0, 16}, colorCodes.TIP..ui([[
 Info:^7 You are trying to load a build created for a version of Path of Exile that is
 not supported by us. You will have to convert it to the current game version to load it.
 To use a build newer than the current supported game version, you may have to update.
 To use a build older than the current supported game version, we recommend loading it
 in an older version of Path of Building Community instead.
-]])
-	controls.label = new("LabelControl"):LabelControl(nil, {0, 110, 0, 16}, colorCodes.WARNING..[[
+]]))
+	controls.label = new("LabelControl"):LabelControl(nil, {0, 110, 0, 16}, colorCodes.WARNING..ui([[
 Warning:^7 Converting a build to a different game version may have side effects.
 For example, if the passive tree has changed, then some passives may be deallocated.
 You should create a backup copy of the build before proceeding.
-]])
-	controls.convert = new("ButtonControl"):ButtonControl(nil, {-40, 170, 120, 20}, "Convert to ".. currentVersion, function()
+]]))
+	controls.convert = new("ButtonControl"):ButtonControl(nil, {-40, 170, 120, 20}, ui("Convert to %s"):format(gameText.treeVersion(currentVersion)), function()
 		main:ClosePopup()
 		self:Shutdown()
 		self:Init(self.dbFileName, self.buildName, nil, true)
@@ -1822,7 +1826,7 @@ function buildMode:OpenSpectreLibrary()
 			end
 		end
 		local movementSpeed = minion.baseMovementSpeed / 10 .. " m/s"
-		controls.minionNameLabel.labelText = "^7" .. minion.name
+		controls.minionNameLabel.labelText = "^7" .. gameText.minion(minion.name, selected)
 		controls.lifeLabel.lifeValue = m_floor(totalLife)
 		controls.energyshieldLabel.energyShieldValue = m_floor(totalES)
 		controls.armourLabel.armourValue = round(totalArmour)
@@ -1865,13 +1869,13 @@ function buildMode:OpenSpectreLibrary()
 	for _, monsterType in ipairs(monsterTypeCheckbox) do
 		monsterType.icon:Load(monsterType.path)
 		local controlName = "sortMonsterCheckbox" .. monsterType.name
-		local checkbox = new("CheckBoxControl"):CheckBoxControl({"TOPLEFT", controls.source, "BOTTOMLEFT"}, {monsterType.x, 30, 26, 26}, "", monsterTypeCheckboxChange(monsterType.name), monsterType.name, true)
+		local checkbox = new("CheckBoxControl"):CheckBoxControl({"TOPLEFT", controls.source, "BOTTOMLEFT"}, {monsterType.x, 30, 26, 26}, "", monsterTypeCheckboxChange(monsterType.name), ui(monsterType.name), true)
 		checkbox:SetCheckImage({ handle = monsterType.icon, 1 }) -- this could be better if we had sprite sheets like PoB2.
 		checkbox.shown = true
 		controls[controlName] = checkbox
 	end
-	controls.sortMonsterCheckboxShowAll = new("CheckBoxControl"):CheckBoxControl({"TOPLEFT", controls.source, "BOTTOMLEFT"}, {184, 2, 26, 26}, "", monsterTypeCheckboxChange("recommendedList"), "By default only recommended Spectres are shown.\nEnable this box to show all Spectres.", false)
-	controls.sortMonsterCheckboxFilterCorpse = new("CheckBoxControl"):CheckBoxControl({"TOPLEFT", controls.source, "BOTTOMLEFT"}, {89, 2, 26, 26}, "", monsterTypeCheckboxChange("corpseList"), "Hide Spectres found in Acts or Maps and only show\nItemised Corpses obtainable through trade or Rituals.", false)
+	controls.sortMonsterCheckboxShowAll = new("CheckBoxControl"):CheckBoxControl({"TOPLEFT", controls.source, "BOTTOMLEFT"}, {184, 2, 26, 26}, "", monsterTypeCheckboxChange("recommendedList"), ui("By default only recommended Spectres are shown.\nEnable this box to show all Spectres."), false)
+	controls.sortMonsterCheckboxFilterCorpse = new("CheckBoxControl"):CheckBoxControl({"TOPLEFT", controls.source, "BOTTOMLEFT"}, {89, 2, 26, 26}, "", monsterTypeCheckboxChange("corpseList"), ui("Hide Spectres found in Acts or Maps and only show\nItemised Corpses obtainable through trade or Rituals."), false)
 	controls.showOnlyCorpseLabel =new("LabelControl"):LabelControl({"RIGHT",controls.sortMonsterCheckboxFilterCorpse,"LEFT"}, {-5, 0, 0, 16}, ui("Corpse Only:"))
 	controls.showAllLabel =new("LabelControl"):LabelControl({"RIGHT",controls.sortMonsterCheckboxShowAll,"LEFT"}, {-5, 0, 0, 16}, ui("Show All:"))
 	controls.save = new("ButtonControl"):ButtonControl(nil, {-45, 420, 80, 20}, ui("Save"), function()
@@ -1895,7 +1899,7 @@ function buildMode:OpenSpectreLibrary()
 		SetDrawColor(0,0,0,1)
 		DrawImage(nil, xPos-76, yPos-8, 241, 34)
 		SetDrawColor(1, 1, 1)
-		DrawString(xPos + 45, yPos, "CENTER_X", 18, "VAR BOLD", self.labelText or "Monster Stats")
+		DrawString(xPos + 45, yPos, "CENTER_X", 18, "VAR BOLD", self.labelText or ui("Monster Stats"))
 	end
 	controls.minionGemLevelLabel = new("LabelControl"):LabelControl({"BOTTOM", controls.minionNameLabel, "TOP"}, {24, 271, 0, 16}, ui("^7Gem Level:"))
 	controls.minionGemLevel = new("EditControl"):EditControl({"LEFT", controls.minionGemLevelLabel, "RIGHT"}, {4, 0, 60, 20}, 20, nil, "%D", 3, function()
@@ -1903,11 +1907,11 @@ function buildMode:OpenSpectreLibrary()
 			UpdateMinionDisplay(self.lastSelectedMinion)
 		end
 	end)
-	controls.lifeLabel = new("LabelControl"):LabelControl({"TOP", controls.source, "TOP"}, {170, -9, 0, 16}, colorCodes.LIFE.."LIFE")
+	controls.lifeLabel = new("LabelControl"):LabelControl({"TOP", controls.source, "TOP"}, {170, -9, 0, 16}, colorCodes.LIFE..ui("LIFE"))
 	controls.lifeLabel.Draw = function(self, view)
 		local xPos, yPos = self:GetPos()
 		local boxWidth, boxHeight = 120, 50
-		local labelWidth = DrawStringWidth(16, "VAR BOLD", "LIFE")
+		local labelWidth = DrawStringWidth(16, "VAR BOLD", ui("LIFE"))
 		SetDrawColor(colorCodes.LIFE)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos - 3, boxWidth, boxHeight)
 		SetDrawColor(0, 0, 0, 1)
@@ -1915,16 +1919,16 @@ function buildMode:OpenSpectreLibrary()
 		SetDrawColor(colorCodes.LIFE)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos + 16, boxWidth, 2)
 		SetDrawColor(1, 1, 1)
-		DrawString(xPos + (labelWidth / 2), yPos, "CENTER_X", 16, "VAR BOLD", "LIFE")
+		DrawString(xPos + (labelWidth / 2), yPos, "CENTER_X", 16, "VAR BOLD", ui("LIFE"))
 		if self.lifeValue then
 			DrawString(xPos + (labelWidth / 2), yPos + 24, "CENTER_X", 16, "VAR", self.lifeValue)
 		end
 	end
-	controls.energyshieldLabel = new("LabelControl"):LabelControl({"TOP",controls.source,"TOP"}, {293, -9, 0, 16}, colorCodes.ES.."ENERGY SHIELD")
+	controls.energyshieldLabel = new("LabelControl"):LabelControl({"TOP",controls.source,"TOP"}, {293, -9, 0, 16}, colorCodes.ES..ui("ENERGY SHIELD"))
 	controls.energyshieldLabel.Draw = function(self, view)
 		local xPos, yPos = self:GetPos()
 		local boxWidth, boxHeight = 120, 50
-		local labelWidth = DrawStringWidth(16, "VAR BOLD", "ENERGY SHIELD")
+		local labelWidth = DrawStringWidth(16, "VAR BOLD", ui("ENERGY SHIELD"))
 		SetDrawColor(colorCodes.ES)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos - 3, boxWidth, boxHeight)
 		SetDrawColor(0, 0, 0, 1)
@@ -1932,16 +1936,16 @@ function buildMode:OpenSpectreLibrary()
 		SetDrawColor(colorCodes.ES)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos + 16, boxWidth, 2)
 		SetDrawColor(1, 1, 1)
-		DrawString(xPos + (labelWidth / 2), yPos, "CENTER_X", 16, "VAR BOLD", "ENERGY SHIELD")
+		DrawString(xPos + (labelWidth / 2), yPos, "CENTER_X", 16, "VAR BOLD", ui("ENERGY SHIELD"))
 		if self.energyShieldValue then
 			DrawString(xPos + (labelWidth / 2), yPos + 24, "CENTER_X", 16, "VAR", self.energyShieldValue)
 		end
 	end
-	controls.armourLabel = new("LabelControl"):LabelControl({"TOP",controls.lifeLabel,"TOP"}, {0, 54, 0, 16}, colorCodes.ARMOUR.."ARMOUR")
+	controls.armourLabel = new("LabelControl"):LabelControl({"TOP",controls.lifeLabel,"TOP"}, {0, 54, 0, 16}, colorCodes.ARMOUR..ui("ARMOUR"))
 	controls.armourLabel.Draw = function(self, view)
 		local xPos, yPos = self:GetPos()
 		local boxWidth, boxHeight = 120, 50
-		local labelWidth = DrawStringWidth(16, "VAR BOLD", "ARMOUR")
+		local labelWidth = DrawStringWidth(16, "VAR BOLD", ui("ARMOUR"))
 		SetDrawColor(colorCodes.NORMAL)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos - 3, boxWidth, boxHeight)
 		SetDrawColor(0, 0, 0, 1)
@@ -1949,16 +1953,16 @@ function buildMode:OpenSpectreLibrary()
 		SetDrawColor(colorCodes.NORMAL)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos + 16, boxWidth, 2)
 		SetDrawColor(1, 1, 1)
-		DrawString(xPos + (labelWidth / 2), yPos, "CENTER_X", 16, "VAR BOLD", "ARMOUR")
+		DrawString(xPos + (labelWidth / 2), yPos, "CENTER_X", 16, "VAR BOLD", ui("ARMOUR"))
 		if self.armourValue then
 			DrawString(xPos + (labelWidth / 2), yPos + 24, "CENTER_X", 16, "VAR", self.armourValue)
 		end
 	end
-	controls.evasionLabel = new("LabelControl"):LabelControl({"TOP",controls.energyshieldLabel,"TOP"}, {1, 54, 0, 16}, colorCodes.EVASION.."EVASION")
+	controls.evasionLabel = new("LabelControl"):LabelControl({"TOP",controls.energyshieldLabel,"TOP"}, {1, 54, 0, 16}, colorCodes.EVASION..ui("EVASION"))
 	controls.evasionLabel.Draw = function(self, view)
 		local xPos, yPos = self:GetPos()
 		local boxWidth, boxHeight = 120, 50
-		local labelWidth = DrawStringWidth(16, "VAR BOLD", "EVASION")
+		local labelWidth = DrawStringWidth(16, "VAR BOLD", ui("EVASION"))
 		SetDrawColor(colorCodes.EVASION)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos - 3, boxWidth, boxHeight)
 		SetDrawColor(0, 0, 0, 1)
@@ -1966,16 +1970,16 @@ function buildMode:OpenSpectreLibrary()
 		SetDrawColor(colorCodes.EVASION)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos + 16, boxWidth, 2)
 		SetDrawColor(1, 1, 1)
-		DrawString(xPos + (labelWidth / 2), yPos, "CENTER_X", 16, "VAR BOLD", "EVASION")
+		DrawString(xPos + (labelWidth / 2), yPos, "CENTER_X", 16, "VAR BOLD", ui("EVASION"))
 		if self.evasionValue then
 			DrawString(xPos + (labelWidth / 2), yPos + 24, "CENTER_X", 16, "VAR", self.evasionValue)
 		end
 	end
-	controls.blockLabel = new("LabelControl"):LabelControl({"TOP",controls.armourLabel,"TOP"}, {1, 54, 0, 16}, colorCodes.NORMAL.."BLOCK")
+	controls.blockLabel = new("LabelControl"):LabelControl({"TOP",controls.armourLabel,"TOP"}, {1, 54, 0, 16}, colorCodes.NORMAL..ui("BLOCK"))
 	controls.blockLabel.Draw = function(self, view)
 		local xPos, yPos = self:GetPos()
 		local boxWidth, boxHeight = 120, 50
-		local labelWidth = DrawStringWidth(16, "VAR BOLD", "BLOCK")
+		local labelWidth = DrawStringWidth(16, "VAR BOLD", ui("BLOCK"))
 		SetDrawColor(colorCodes.NORMAL)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos - 3, boxWidth, boxHeight)
 		SetDrawColor(0, 0, 0, 1)
@@ -1983,7 +1987,7 @@ function buildMode:OpenSpectreLibrary()
 		SetDrawColor(colorCodes.NORMAL)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos + 16, boxWidth, 2)
 		SetDrawColor(1, 1, 1)
-		DrawString(xPos + labelWidth / 2, yPos, "CENTER_X", 16, "VAR BOLD", "BLOCK")
+		DrawString(xPos + labelWidth / 2, yPos, "CENTER_X", 16, "VAR BOLD", ui("BLOCK"))
 		if self.blockValue then
 			DrawString(xPos + (labelWidth / 2), yPos + 24, "CENTER_X", 16, "VAR", self.blockValue)
 		end
@@ -1992,7 +1996,7 @@ function buildMode:OpenSpectreLibrary()
 	controls.resistsLabel.Draw = function(self, view)
 		local xPos, yPos = self:GetPos()
 		local boxWidth, boxHeight = 120, 50
-		local labelWidth = DrawStringWidth(16, "VAR BOLD", "RESISTS")
+		local labelWidth = DrawStringWidth(16, "VAR BOLD", ui("RESISTS"))
 		SetDrawColor(colorCodes.DEFENCE)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos - 3, boxWidth, boxHeight)
 		SetDrawColor(0, 0, 0, 1)
@@ -2000,7 +2004,7 @@ function buildMode:OpenSpectreLibrary()
 		SetDrawColor(colorCodes.DEFENCE)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos + 16, boxWidth, 2)
 		SetDrawColor(1, 1, 1)
-		DrawString(xPos + labelWidth / 2, yPos, "CENTER_X", 16, "VAR BOLD", "RESISTS")
+		DrawString(xPos + labelWidth / 2, yPos, "CENTER_X", 16, "VAR BOLD", ui("RESISTS"))
 		if self.resistsValue then
 			DrawString(xPos + (labelWidth / 2), yPos + 24, "CENTER_X", 16, "VAR", self.resistsValue)
 		end
@@ -2009,7 +2013,7 @@ function buildMode:OpenSpectreLibrary()
 	controls.movementSpeedLabel.Draw = function(self, view)
 		local xPos, yPos = self:GetPos()
 		local boxWidth, boxHeight = 244, 50
-		local labelWidth = DrawStringWidth(16, "VAR BOLD", "MOVEMENT SPEED")
+		local labelWidth = DrawStringWidth(16, "VAR BOLD", ui("MOVEMENT SPEED"))
 		SetDrawColor(colorCodes.DEFENCE)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos - 3, boxWidth, boxHeight)
 		SetDrawColor(0, 0, 0, 1)
@@ -2017,12 +2021,12 @@ function buildMode:OpenSpectreLibrary()
 		SetDrawColor(colorCodes.DEFENCE)
 		DrawImage(nil, xPos + (labelWidth / 2) - (boxWidth / 2), yPos + 16, boxWidth, 2)
 		SetDrawColor(1, 1, 1)
-		DrawString(xPos + labelWidth / 2, yPos, "CENTER_X", 16, "VAR BOLD", "MOVEMENT SPEED")
+		DrawString(xPos + labelWidth / 2, yPos, "CENTER_X", 16, "VAR BOLD", ui("MOVEMENT SPEED"))
 		if self.movementSpeedValue then
 			DrawString(xPos + (labelWidth / 2), yPos + 24, "CENTER_X", 16, "VAR", self.movementSpeedValue)
 		end
 	end
-	controls.spawnLocations = new("SpawnListControl"):SpawnListControl({"TOP", controls.movementSpeedLabel, "TOP"}, {2, 73, 244, 68}, self.data, nil, "^7Spawns:")
+	controls.spawnLocations = new("SpawnListControl"):SpawnListControl({"TOP", controls.movementSpeedLabel, "TOP"}, {2, 73, 244, 68}, self.data, nil, ui("^7Spawns:"))
 end
 
 function buildMode:UpdateClassDropdowns(treeVersion)
@@ -2113,8 +2117,10 @@ function buildMode:RefreshSkillSelectControls(controls, mainGroup, suffix)
 		wipeTable(controls.mainSkill.list)
 		for i, activeSkill in ipairs(displaySkillList) do
 			local explodeSource = activeSkill.activeEffect.srcInstance.explodeSource
-			local explodeSourceName = explodeSource and (explodeSource.name or explodeSource.dn)
-			local colourCoded = explodeSourceName and ("From "..colorCodes[explodeSource.rarity or "NORMAL"]..explodeSourceName)
+			local explodeSourceName = explodeSource and (explodeSource.base and gameText.item(explodeSource)
+				or explodeSource.dn and gameText.passive(explodeSource.dn)
+				or explodeSource.name and gameText.base(explodeSource.name))
+			local colourCoded = explodeSourceName and (ui("From").." "..colorCodes[explodeSource.rarity or "NORMAL"]..explodeSourceName)
 			t_insert(controls.mainSkill.list, { val = i, label = colourCoded or gameText.gem(activeSkill.activeEffect.grantedEffect.name) })
 		end
 		controls.mainSkill.enabled = #displaySkillList > 1
@@ -2134,7 +2140,7 @@ function buildMode:RefreshSkillSelectControls(controls, mainGroup, suffix)
 					controls.mainSkillPart.shown = true
 					wipeTable(controls.mainSkillPart.list)
 					for i, part in ipairs(activeEffect.grantedEffect.parts) do
-						t_insert(controls.mainSkillPart.list, { val = i, label = part.name })
+						t_insert(controls.mainSkillPart.list, { val = i, label = ui(part.name) })
 					end
 					controls.mainSkillPart.selIndex = activeEffect.srcInstance["skillPart"..suffix] or 1
 					if activeEffect.grantedEffect.parts[controls.mainSkillPart.selIndex].stages then
@@ -2156,7 +2162,7 @@ function buildMode:RefreshSkillSelectControls(controls, mainGroup, suffix)
 						for _, itemSetId in ipairs(self.itemsTab.itemSetOrderList) do
 							local itemSet = self.itemsTab.itemSets[itemSetId]
 							t_insert(controls.mainSkillMinion.list, {
-								label = itemSet.title or "Default Item Set",
+								label = itemSet.title or ui("Default Item Set"),
 								itemSetId = itemSetId,
 							})
 						end
@@ -2165,7 +2171,7 @@ function buildMode:RefreshSkillSelectControls(controls, mainGroup, suffix)
 						controls.mainSkillMinionLibrary.shown = (activeEffect.grantedEffect.minionList and not activeEffect.grantedEffect.minionList[1])
 						for _, minionId in ipairs(activeSkill.minionList) do
 							t_insert(controls.mainSkillMinion.list, {
-								label = self.data.minions[minionId].name,
+								label = gameText.minion(self.data.minions[minionId].name, minionId),
 								minionId = minionId,
 							})
 						end
@@ -2176,7 +2182,7 @@ function buildMode:RefreshSkillSelectControls(controls, mainGroup, suffix)
 					wipeTable(controls.mainSkillMinionSkill.list)
 					if activeSkill.minion then
 						for _, minionSkill in ipairs(activeSkill.minion.activeSkillList) do
-							t_insert(controls.mainSkillMinionSkill.list, minionSkill.activeEffect.grantedEffect.name)
+							t_insert(controls.mainSkillMinionSkill.list, ui(gameText.gem(minionSkill.activeEffect.grantedEffect.name)))
 						end
 						controls.mainSkillMinionSkill.selIndex = activeEffect.srcInstance["skillMinionSkill"..suffix] or 1
 						controls.mainSkillMinionSkill.shown = true
@@ -2410,11 +2416,12 @@ function buildMode:AddDisplayStatList(statList, actor, actorName)
 						for _, skillData in ipairs(actor.output.SkillDPS) do
 							local triggerStr = ""
 							if skillData.trigger and skillData.trigger ~= "" then
-								triggerStr = colorCodes.WARNING.." ("..skillData.trigger..")"..labelColor
+								triggerStr = colorCodes.WARNING.." ("..ui(skillData.trigger)..")"..labelColor
 							end
-							local lhsString = labelColor..skillData.name..triggerStr..":"
+							local skillLabel = ui(gameText.gem(skillData.name))
+							local lhsString = labelColor..skillLabel..triggerStr..":"
 							if skillData.count >= 2 then
-								lhsString = labelColor..tostring(skillData.count).."x "..skillData.name..triggerStr..":"
+								lhsString = labelColor..tostring(skillData.count).."x "..skillLabel..triggerStr..":"
 							end
 							t_insert(statBoxList, {
 								height = 16,
@@ -2425,14 +2432,14 @@ function buildMode:AddDisplayStatList(statList, actor, actorName)
 								t_insert(statBoxList, {
 									height = 14,
 									align = "CENTER_X", x = 140,
-									"^8"..skillData.skillPart,
+									"^8"..gameText.gem(skillData.skillPart),
 								})
 							end
 							if skillData.source then
 								t_insert(statBoxList, {
 									height = 14,
 									align = "CENTER_X", x = 140,
-									colorCodes.WARNING.."from " ..skillData.source,
+									colorCodes.WARNING..ui("from %s"):format(ui(gameText.gem(skillData.source))),
 								})
 							end
 						end
@@ -2482,7 +2489,7 @@ function buildMode:AddDisplayStatList(statList, actor, actorName)
 				if statData.warnFunc and statVal and ((statData.condFunc and statData.condFunc(statVal, actor.output)) or not statData.condFunc) then
 					local v = statData.warnFunc(statVal, actor.output)
 					if v then
-						InsertIfNew(self.controls.warnings.lines, v)
+						InsertIfNew(self.controls.warnings.lines, ui(v))
 					end
 				end
 			elseif statData.label and statData.condFunc and statData.condFunc(actor.output) then
@@ -2496,29 +2503,28 @@ function buildMode:AddDisplayStatList(statList, actor, actorName)
 	end
 	for pool, warningFlag in pairs({["Life"] = "LifeCostWarningList", ["Mana"] = "ManaCostWarningList", ["Rage"] = "RageCostWarningList", ["Energy Shield"] = "ESCostWarningList"}) do
 		if actor.output[warningFlag] then
-			local line = "You do not have enough "..(actor.output.EnergyShieldProtectsMana and pool == "Mana" and "Energy Shield and Mana" or pool).." to use: "
+			local resource = actor.output.EnergyShieldProtectsMana and pool == "Mana" and "Energy Shield and Mana" or pool
+			local skills = {}
 			for _, skill in ipairs(actor.output[warningFlag]) do
-				line = line..skill..", "
+				t_insert(skills, gameText.gem(skill))
 			end
-			line = line:sub(1, -3)
-			InsertIfNew(self.controls.warnings.lines, line)
+			InsertIfNew(self.controls.warnings.lines, ui("You do not have enough %s to use: %s"):format(ui(resource), table.concat(skills, ", ")))
 		end
 	end
 	for pool, warningFlag in pairs({["Unreserved life"] = "LifePercentCostPercentCostWarningList", ["Unreserved Mana"] = "ManaPercentCostPercentCostWarningList"}) do
 		if actor.output[warningFlag] then
-			local line = "You do not have enough ".. pool .."% to use: "
+			local skills = {}
 			for _, skill in ipairs(actor.output[warningFlag]) do
-				line = line..skill..", "
+				t_insert(skills, gameText.gem(skill))
 			end
-			line = line:sub(1, -3)
-			InsertIfNew(self.controls.warnings.lines, line)
+			InsertIfNew(self.controls.warnings.lines, ui("You do not have enough %s to use: %s"):format(ui(pool) .. "%", table.concat(skills, ", ")))
 		end
 	end
 	if actor.output.VixensTooMuchCastSpeedWarn then
-		InsertIfNew(self.controls.warnings.lines, "You may have too much cast speed or too little cooldown reduction to effectively use Vixen's Curse replacement")
+		InsertIfNew(self.controls.warnings.lines, ui("You may have too much cast speed or too little cooldown reduction to effectively use Vixen's Curse replacement"))
 	end
 	if actor.output.VixenModeNoVixenGlovesWarn then
-		InsertIfNew(self.controls.warnings.lines, "Vixen's calculation mode for Doom Blast is selected but you do not have Vixen's Entrapment Embroidered Gloves equipped")
+		InsertIfNew(self.controls.warnings.lines, ui("Vixen's calculation mode for Doom Blast is selected but you do not have Vixen's Entrapment Embroidered Gloves equipped"))
 	end
 
 	do
@@ -2528,7 +2534,7 @@ function buildMode:AddDisplayStatList(statList, actor, actorName)
 		aspectCount = aspectCount + (aspectCount < 2 and (actor.modDB:Flag(nil, "Condition:CatsAgilityActive") or actor.modDB:Flag(nil, "Condition:CatsStealthActive")) and 1 or 0)
 		aspectCount = aspectCount + (aspectCount < 2 and (actor.modDB:Flag(nil, "Condition:AviansFlightActive") or actor.modDB:Flag(nil, "Condition:AviansMightActive")) and 1 or 0)
 		if aspectCount > 1 then
-			InsertIfNew(self.controls.warnings.lines, "You have more than one Aspect skill active")
+			InsertIfNew(self.controls.warnings.lines, ui("You have more than one Aspect skill active"))
 		end
 	end
 end
@@ -2536,16 +2542,20 @@ end
 function buildMode:InsertItemWarnings()
 	if self.calcsTab.mainEnv.itemWarnings.jewelLimitWarning then
 		for _, warning in ipairs(self.calcsTab.mainEnv.itemWarnings.jewelLimitWarning) do
-			InsertIfNew(self.controls.warnings.lines, "You are exceeding jewel limit with the jewel "..warning)
+			InsertIfNew(self.controls.warnings.lines, ui("You are exceeding jewel limit with the jewel %s"):format(gameText.base(warning)))
 		end
 	end
 	if self.calcsTab.mainEnv.itemWarnings.socketLimitWarning then
 		for _, warning in ipairs(self.calcsTab.mainEnv.itemWarnings.socketLimitWarning) do
-			InsertIfNew(self.controls.warnings.lines, "You have too many gems in your "..warning.." slot")
+			InsertIfNew(self.controls.warnings.lines, ui("You have too many gems in your %s slot"):format(gameText.slot(warning)))
 		end
 	end
 	if self.calcsTab.mainEnv.itemWarnings.missingAnointWarning then
-		InsertIfNew(self.controls.warnings.lines, "You have eligible items missing an anoint: "..table.concat(self.calcsTab.mainEnv.itemWarnings.missingAnointWarning, ", "))
+		local slots = {}
+		for _, slot in ipairs(self.calcsTab.mainEnv.itemWarnings.missingAnointWarning) do
+			t_insert(slots, gameText.slot(slot))
+		end
+		InsertIfNew(self.controls.warnings.lines, ui("You have eligible items missing an anoint: %s"):format(table.concat(slots, ", ")))
 	end
 end
 
@@ -2554,46 +2564,46 @@ function buildMode:RefreshStatList()
 	self.controls.warnings.lines = {}
 	local statBoxList = wipeTable(self.controls.statBox.list)
 	if self.calcsTab.mainEnv.player.mainSkill.infoMessage then
-			if #self.calcsTab.mainEnv.player.mainSkill.infoMessage > 40 then
-				for line in string.gmatch(self.calcsTab.mainEnv.player.mainSkill.infoMessage, "([^:]+)") do
-					t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, colorCodes.CUSTOM .. line})
-				end
-			else
-				t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, colorCodes.CUSTOM .. self.calcsTab.mainEnv.player.mainSkill.infoMessage})
+		if #self.calcsTab.mainEnv.player.mainSkill.infoMessage > 40 then
+			for line in string.gmatch(self.calcsTab.mainEnv.player.mainSkill.infoMessage, "([^:]+)") do
+				t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, colorCodes.CUSTOM .. gameText.gem(line:match("^%s*(.-)%s*$")) })
 			end
+		else
+			t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, colorCodes.CUSTOM .. gameText.gem(self.calcsTab.mainEnv.player.mainSkill.infoMessage) })
+		end
 		if self.calcsTab.mainEnv.player.mainSkill.infoMessage2 then
-			t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, "^8" .. self.calcsTab.mainEnv.player.mainSkill.infoMessage2})
+			t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, "^8" .. gameText.gem(self.calcsTab.mainEnv.player.mainSkill.infoMessage2) })
 		end
 	end
 	if self.calcsTab.mainEnv.minion then
-		t_insert(statBoxList, { height = 18, "^7Minion:" })
+		t_insert(statBoxList, { height = 18, ui("^7Minion:") })
 		if self.calcsTab.mainEnv.minion.mainSkill.infoMessage then
 			-- Split the line if too long
 			if #self.calcsTab.mainEnv.minion.mainSkill.infoMessage > 40 then
 				for line in string.gmatch(self.calcsTab.mainEnv.minion.mainSkill.infoMessage, "([^:]+)") do
-					t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, colorCodes.CUSTOM .. line})
+					t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, colorCodes.CUSTOM .. gameText.gem(line:match("^%s*(.-)%s*$")) })
 				end
 			else
-				t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, colorCodes.CUSTOM .. self.calcsTab.mainEnv.minion.mainSkill.infoMessage})
+				t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, colorCodes.CUSTOM .. gameText.gem(self.calcsTab.mainEnv.minion.mainSkill.infoMessage) })
 			end
 			if self.calcsTab.mainEnv.minion.mainSkill.infoMessage2 then
-				t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, "^8" .. self.calcsTab.mainEnv.minion.mainSkill.infoMessage2})
+				t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, "^8" .. gameText.gem(self.calcsTab.mainEnv.minion.mainSkill.infoMessage2) })
 			end
 		end
 		self:AddDisplayStatList(self.minionDisplayStats, self.calcsTab.mainEnv.minion, "minion")
 		t_insert(statBoxList, { height = 10 })
-		t_insert(statBoxList, { height = 18, "^7Player:" })
+		t_insert(statBoxList, { height = 18, ui("^7Player:") })
 	end
 	if self.calcsTab.mainEnv.player.mainSkill.skillFlags.disable then
-		t_insert(statBoxList, { height = 16, "^7Skill disabled:" })
-		t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, self.calcsTab.mainEnv.player.mainSkill.disableReason })
+		t_insert(statBoxList, { height = 16, ui("^7Skill disabled:") })
+		t_insert(statBoxList, { height = 14, align = "CENTER_X", x = 140, ui(self.calcsTab.mainEnv.player.mainSkill.disableReason) })
 	end
 	self:AddDisplayStatList(self.displayStats, self.calcsTab.mainEnv.player, "player")
 	self:InsertItemWarnings()
 	self:EstimatePlayerProgress()
 end
 
-function buildMode:CompareStatList(tooltip, statList, actor, baseOutput, compareOutput, header, nodeCount)
+function buildMode:CompareStatList(tooltip, statList, actor, baseOutput, compareOutput, header, nodeCount, startBlock)
 	local count = 0
 	for _, statData in ipairs(statList) do
 		if statData.stat and matchFlags(statData.flag, statData.notFlag, actor.mainSkill.skillFlags) and not statData.childStat and statData.stat ~= "SkillDPS" then
@@ -2605,6 +2615,7 @@ function buildMode:CompareStatList(tooltip, statList, actor, baseOutput, compare
 			end
 			if (diff > 0.001 or diff < -0.001) and (not statData.condFunc or statData.condFunc(statVal1,compareOutput) or statData.condFunc(statVal2,baseOutput)) then
 				if count == 0 then
+					if startBlock then tooltip:StartBlock() end
 					tooltip:AddLine(14, header)
 				end
 				local color = ((statData.lowerIsBetter and diff < 0) or (not statData.lowerIsBetter and diff > 0)) and colorCodes.POSITIVE or colorCodes.NEGATIVE
@@ -2627,7 +2638,8 @@ function buildMode:CompareStatList(tooltip, statList, actor, baseOutput, compare
 					end
 				end
 				if nodeCount then
-					line = line .. s_format(" ^8[%+"..statData.fmt.."%s per point]", diff * ((statData.pc or statData.mod) and 100 or 1) / nodeCount, pcPerPt)
+					local pointChange = s_format("%+"..statData.fmt, diff * ((statData.pc or statData.mod) and 100 or 1) / nodeCount)
+					line = line .. ui(" ^8[%s%s per point]"):format(pointChange, pcPerPt)
 				end
 				tooltip:AddLine(14, line)
 				count = count + 1
@@ -2640,17 +2652,18 @@ end
 -- Compare values of all display stats between the two output tables, and add any changed stats to the tooltip
 -- Adds the provided header line before the first stat line, if any are added
 -- Returns the number of stat lines added
-function buildMode:AddStatComparesToTooltip(tooltip, baseOutput, compareOutput, header, nodeCount)
+function buildMode:AddStatComparesToTooltip(tooltip, baseOutput, compareOutput, header, nodeCount, startBlock)
 	local count = 0
 	if self.calcsTab.mainEnv.player.mainSkill.minion and baseOutput.Minion and compareOutput.Minion then
-		count = count + self:CompareStatList(tooltip, self.minionDisplayStats, self.calcsTab.mainEnv.minion, baseOutput.Minion, compareOutput.Minion, header.."\n^7Minion:", nodeCount)
+		count = count + self:CompareStatList(tooltip, self.minionDisplayStats, self.calcsTab.mainEnv.minion, baseOutput.Minion, compareOutput.Minion, header.."\n"..ui("^7Minion:"), nodeCount, startBlock)
 		if count > 0 then
-			header = "^7Player:"
+			header = ui("^7Player:")
+			startBlock = nil
 		else
-			header = header.."\n^7Player:"
+			header = header.."\n"..ui("^7Player:")
 		end
 	end
-	count = count + self:CompareStatList(tooltip, self.displayStats, self.calcsTab.mainEnv.player, baseOutput, compareOutput, header, nodeCount)
+	count = count + self:CompareStatList(tooltip, self.displayStats, self.calcsTab.mainEnv.player, baseOutput, compareOutput, header, nodeCount, startBlock)
 	return count
 end
 
@@ -2787,7 +2800,7 @@ function buildMode:SaveDBFile()
 	end
 	local file = io.open(self.dbFileName, "w+")
 	if not file then
-		main:OpenMessagePopup(ui("Error"), "Couldn't save the build file:\n"..self.dbFileName.."\nMake sure the save folder exists and is writable.")
+		main:OpenMessagePopup(ui("Error"), ui("Couldn't save the build file:\n%s\nMake sure the save folder exists and is writable."):format(self.dbFileName))
 		return true
 	end
 	file:write(xmlText)

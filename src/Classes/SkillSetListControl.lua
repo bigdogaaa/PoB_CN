@@ -102,7 +102,8 @@ end
 function SkillSetListClass:GetRowValue(column, index, skillSetId)
 	local skillSet = self.skillsTab.skillSets[skillSetId]
 	if column == 1 then
-		return (skillSet.title or "Default") .. (skillSetId == self.skillsTab.activeSkillSetId and "  ^9(Current)" or "")
+		local title = skillSet.title or "Default"
+		return (title == "Default" and ui(title) or title) .. (skillSetId == self.skillsTab.activeSkillSetId and ui("  ^9(Current)") or "")
 	end
 end
 

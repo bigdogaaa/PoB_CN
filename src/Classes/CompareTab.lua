@@ -3,7 +3,8 @@
 -- Module: Compare Tab
 -- Manages build comparison state and renders the comparison screen.
 --
-local ui = require("Modules.Localization").ui
+local gameText = require("Modules.Localization")
+local ui = gameText.ui
 local t_insert = table.insert
 local t_remove = table.remove
 local m_min = math.min
@@ -212,7 +213,7 @@ function CompareTabClass:InitControls()
 		local anchor = i == 1
 			and {"TOPLEFT", self.controls.subTabAnchor, "TOPLEFT"}
 			or {"LEFT", self.controls[prevName], "RIGHT"}
-		self.controls["subTab" .. tabName] = new("ButtonControl"):ButtonControl(anchor, {i == 1 and 0 or 4, 0, 72, 20}, tabName, function()
+		self.controls["subTab" .. tabName] = new("ButtonControl"):ButtonControl(anchor, {i == 1 and 0 or 4, 0, 72, 20}, ui(tabName), function()
 			-- Clear tree overlay compareSpec when leaving TREE mode
 			if self.compareViewMode == "TREE" and self.treeOverlayMode
 					and self.primaryBuild.treeTab and self.primaryBuild.treeTab.viewer then
@@ -861,6 +862,7 @@ function CompareTabClass:InitControls()
 		end
 	end)
 	self.controls.leftVersionSelect.shown = treeFooterShown
+	self.controls.leftVersionSelect.displayText = gameText.treeVersion
 
 	-- Left search (footer, side-by-side only)
 	self.controls.leftTreeSearch = new("EditControl"):EditControl({"TOPLEFT", self.controls.leftFooterAnchor, "TOPLEFT"}, {0, 0, 200, 20}, "", ui("Search"), "%c", 100, function(buf)
@@ -894,6 +896,7 @@ function CompareTabClass:InitControls()
 		end
 	end)
 	self.controls.rightVersionSelect.shown = treeFooterShown
+	self.controls.rightVersionSelect.displayText = gameText.treeVersion
 
 	-- Copy compared tree to primary build
 	self.controls.copySpecBtn = new("ButtonControl"):ButtonControl({"LEFT", self.controls.rightVersionSelect, "RIGHT"}, {4, 0, 76, 20}, ui("Copy tree"), function()
@@ -931,7 +934,7 @@ function CompareTabClass:InitControls()
 	-- Config view: "Show All / Hide Ineligible" toggle button
 	self.controls.configToggleBtn = new("ButtonControl"):ButtonControl(nil, {0, 0, 240, 20},
 		function()
-			return self.configToggle and "Hide Ineligible Configurations" or "Show All Configurations"
+			return ui(self.configToggle and "Hide Ineligible Configurations" or "Show All Configurations")
 		end,
 		function()
 			self.configToggle = not self.configToggle
@@ -974,7 +977,7 @@ function CompareTabClass:InitControls()
 	end
 
 	-- Metric dropdown
-	local powerStatList = { { label = "-- Select Metric --", stat = nil } }
+	local powerStatList = { { label = ui("-- Select Metric --"), stat = nil } }
 	for _, entry in ipairs(data.powerStatList) do
 		if entry.stat and not entry.ignoreForNodes then
 			t_insert(powerStatList, entry)
@@ -992,6 +995,7 @@ function CompareTabClass:InitControls()
 		end
 	end)
 	self.controls.comparePowerStatSelect.shown = powerReportShown
+	self.controls.comparePowerStatSelect.displayText = gameText.itemMetric
 	self.controls.comparePowerStatSelect.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
 		if mode == "OUT" or self.controls.comparePowerStatSelect.dropped then
@@ -1071,6 +1075,16 @@ function CompareTabClass:InitControls()
 	self.controls.skillsHScrollBar.shown = function()
 		return self.compareViewMode == "SKILLS" and self:GetActiveCompare() ~= nil and skillsHScrollBar.enabled
 	end
+	for _, key in ipairs({ "cmpMainSkill", "cmpSocketGroup", "cmpCalcsMainSkill", "cmpCalcsSocketGroup",
+		"cmpMinion", "cmpMinionSkill", "cmpCalcsMinion", "cmpCalcsMinionSkill", "primCalcsMinion", "primCalcsMinionSkill" }) do
+		if self.controls[key] then self.controls[key].displayText = gameText.gem end
+	end
+	for _, key in ipairs({ "cmpSkillPart", "cmpCalcsSkillPart" }) do
+		self.controls[key].displayText = ui
+	end
+	for _, key in ipairs({ "compareConfigSetSelect", "compareItemSetSelect", "compareSkillSetSelect", "configPrimarySetSelect", "compareItemSetSelect2", "primaryItemSetSelect" }) do
+		self.controls[key].displayText = function(label) return label == "Default" and ui(label) or label end
+	end
 end
 
 -- Get a short display name from a build name (strips "AccountName - " prefix)
@@ -1108,11 +1122,11 @@ end
 function CompareTabClass:FormatConfigValue(varData, val)
 	if val == nil then return "^8(not set)" end
 	if varData.type == "check" then
-		return val and (colorCodes.POSITIVE .. "Yes") or (colorCodes.NEGATIVE .. "No")
+		return val and (colorCodes.POSITIVE .. ui("Yes")) or (colorCodes.NEGATIVE .. ui("No"))
 	elseif varData.type == "list" and varData.list then
 		for _, item in ipairs(varData.list) do
 			if item.val == val then
-				return item.label or tostring(val)
+				return item.label and gameText.configChoice(item.label) or tostring(val)
 			end
 		end
 		return tostring(val)
@@ -1164,6 +1178,7 @@ local function makeConfigControl(varData, inputTable, configTab, buildObj, sourc
 				configTab:BuildModList()
 				buildObj.buildFlag = true
 			end)
+		control.displayText = gameText.configChoice
 		control:SelByValue(pVal or (varData.list[1] and varData.list[1].val), "val")
 	end
 	if control then
@@ -1480,7 +1495,7 @@ function CompareTabClass:OpenImportPopup()
 		end
 	end
 
-	controls.name = new("EditControl"):EditControl(nil, {0, 80, 450, 20}, "", "Name (optional)", nil, 100, nil)
+	controls.name = new("EditControl"):EditControl(nil, {0, 80, 450, 20}, "", ui("Name (optional)"), nil, 100, nil)
 	controls.state = new("LabelControl"):LabelControl({"TOPLEFT", controls.name, "BOTTOMLEFT"}, {0, 4, 0, 16})
 	controls.state.label = function()
 		return stateText or ""
@@ -1777,7 +1792,7 @@ function CompareTabClass:Draw(viewPort, inputEvents)
 		DrawString(self.controls.leftSpecSelect.x, contentVP.y + 4, "LEFT", 18, "VAR",
 			colorCodes.POSITIVE .. self:GetShortBuildName(self.primaryBuild.buildName))
 		DrawString(self.controls.rightSpecSelect.x, contentVP.y + 4, "LEFT", 18, "VAR",
-			colorCodes.WARNING .. (compareEntry.label or "Compare Build"))
+			colorCodes.WARNING .. (compareEntry.label or ui("Compare Build")))
 	end
 
 	if not compareEntry then
@@ -1785,9 +1800,9 @@ function CompareTabClass:Draw(viewPort, inputEvents)
 		SetViewport(contentVP.x, contentVP.y, contentVP.width, contentVP.height)
 		SetDrawColor(1, 1, 1)
 		DrawString(0, 40, "CENTER", 20, "VAR",
-			"^7No comparison build loaded.")
+			ui("^7No comparison build loaded."))
 		DrawString(0, 70, "CENTER", 16, "VAR",
-			"^7Click " .. colorCodes.POSITIVE .. "Import..." .. "^7 above to import a build to compare against.")
+			ui("^7Click %s^7 above to import a build to compare against."):format(colorCodes.POSITIVE .. ui("Import...")))
 		SetViewport()
 	else
 		-- Position items expanded mode checkbox and item set dropdowns (inside content area, top-left)
@@ -1820,7 +1835,7 @@ function CompareTabClass:Draw(viewPort, inputEvents)
 			DrawString(self.controls.primaryItemSetLabel.x, buildLabelY, "LEFT", 18, "VAR",
 				colorCodes.POSITIVE .. self:GetShortBuildName(self.primaryBuild.buildName))
 			DrawString(self.controls.compareItemSetLabel2.x, buildLabelY, "LEFT", 18, "VAR",
-				colorCodes.WARNING .. (compareEntry.label or "Compare Build"))
+				colorCodes.WARNING .. (compareEntry.label or ui("Compare Build")))
 			SetDrawColor(0.5, 0.5, 0.5)
 			DrawImage(nil, contentVP.x + 4, contentVP.y + LAYOUT.itemsCheckboxOffset - 2, contentVP.width - 8, 2)
 
@@ -3087,7 +3102,7 @@ function CompareTabClass:ComparePowerBuilder(compareEntry, powerStat, categories
 						-- Only include configs with non-zero impact
 						if not impactIsZero then
 							-- Build display name with value change description
-							local displayName = varData.label or varData.var
+							local displayName = ui(varData.label or varData.var)
 							displayName = displayName:gsub(":$", "")
 
 							local pDisplay = stripColors(self:FormatConfigValue(varData, pVal))
@@ -3202,11 +3217,11 @@ function CompareTabClass:DrawSummary(vp, compareEntry)
 
 	SetViewport(vp.x, vp.y, vp.width, headerReserve)
 	SetDrawColor(1, 1, 1)
-	DrawString(col1, 4, "LEFT", headerHeight, "VAR", "^7Stat")
+	DrawString(col1, 4, "LEFT", headerHeight, "VAR", ui("^7Stat"))
 	DrawString(col2R, 4, "RIGHT_X", headerHeight, "VAR", colorCodes.POSITIVE .. primaryName)
 	DrawString(col3R, 4, "RIGHT_X", headerHeight, "VAR",
 		colorCodes.WARNING .. compareName)
-	DrawString(col4, 4, "LEFT", headerHeight, "VAR", "^7Difference")
+	DrawString(col4, 4, "LEFT", headerHeight, "VAR", ui("^7Difference"))
 	SetDrawColor(0.5, 0.5, 0.5)
 	DrawImage(nil, 4, headerHeight + 8, vp.width - 8, 2)
 
@@ -3232,7 +3247,7 @@ function CompareTabClass:DrawSummary(vp, compareEntry)
 
 	-- Header
 	SetDrawColor(1, 1, 1)
-	DrawString(LAYOUT.powerReportLeft, drawY, "LEFT", 20, "VAR", "^7Compare Power Report")
+	DrawString(LAYOUT.powerReportLeft, drawY, "LEFT", 20, "VAR", ui("^7Compare Power Report"))
 	drawY = drawY + 24
 
 	-- Run the coroutine driver (advances calculation each frame)
@@ -3248,7 +3263,7 @@ function CompareTabClass:DrawSummary(vp, compareEntry)
 	self.controls.comparePowerStatSelect.y = controlY
 
 	-- Label for dropdown
-	DrawString(LAYOUT.powerReportLeft, drawY, "LEFT", 16, "VAR", "^7Metric:")
+	DrawString(LAYOUT.powerReportLeft, drawY, "LEFT", 16, "VAR", ui("^7Metric:"))
 
 	-- Category checkboxes (positioned to the right of dropdown)
 	local checkX = ctrlBaseX + 280
@@ -3375,7 +3390,7 @@ function CompareTabClass:DrawStatList(drawY, displayStats, primaryOutput, compar
 
 				-- Draw stat row
 				local labelColor = statData.color or "^7"
-				DrawString(col1, drawY, "LEFT", lineHeight, "VAR", labelColor .. (statData.label or statData.stat))
+				DrawString(col1, drawY, "LEFT", lineHeight, "VAR", labelColor .. ui(statData.label or statData.stat))
 				DrawString(col2R, drawY, "RIGHT_X", lineHeight, "VAR", "^7" .. primaryStr)
 				DrawString(col3R, drawY, "RIGHT_X", lineHeight, "VAR", colorCodes.SPLITPERSONALITY .. compareStr)
 				if diffStr ~= "" then
@@ -3390,7 +3405,7 @@ function CompareTabClass:DrawStatList(drawY, displayStats, primaryOutput, compar
 				local valStr = statData.val or ""
 				local primaryShown = statData.condFunc(primaryOutput)
 				local compareShown = statData.condFunc(compareOutput)
-				DrawString(col1, drawY, "LEFT", lineHeight, "VAR", labelColor .. statData.label)
+				DrawString(col1, drawY, "LEFT", lineHeight, "VAR", labelColor .. ui(statData.label))
 				DrawString(col2R, drawY, "RIGHT_X", lineHeight, "VAR", "^7" .. (primaryShown and valStr or "-"))
 				DrawString(col3R, drawY, "RIGHT_X", lineHeight, "VAR", colorCodes.WARNING .. (compareShown and valStr or "-"))
 				drawY = drawY + lineHeight + 1
@@ -3510,7 +3525,7 @@ function CompareTabClass:DrawItemExpanded(item, x, startY, colWidth, otherModMap
 	end
 
 	if not item then
-		emit(x, drawY, "LEFT", fontSize, "VAR", "^8(empty)")
+		emit(x, drawY, "LEFT", fontSize, "VAR", ui("^8(empty)"))
 		if measureMode then return maxLineW end
 		return lineHeight
 	end
@@ -3756,7 +3771,7 @@ function CompareTabClass:DrawItems(vp, compareEntry, inputEvents)
 		local cItems = compareEntry.itemsTab and compareEntry.itemsTab.items
 		local cSlots = compareEntry.itemsTab and compareEntry.itemsTab.slots
 		local function measureDiff(pItem, cItem)
-			local lbl = tradeHelpers.getSlotDiffLabel(pItem, cItem)
+			local lbl = ui(tradeHelpers.getSlotDiffLabel(pItem, cItem))
 			if lbl and lbl ~= "" then
 				local w = DrawStringWidth(14, "VAR", lbl)
 				if w > maxDiffW then maxDiffW = w end
@@ -3848,12 +3863,13 @@ function CompareTabClass:DrawItems(vp, compareEntry, inputEvents)
 	-- Helper: draw a single slot entry (expanded or compact mode).
 	-- Closes over drawY, colWidth, cursorX/Y, vp, self, compareEntry, hoverItem/hoverX/Y/W/H/hoverItemsTab.
 	local function drawSlotEntry(label, pItem, cItem, copySlotName, equipSlotName, labelW, pWarn, cWarn, slotMissing)
+		label = gameText.slot(label)
 		if self.itemsExpandedMode then
 			-- === EXPANDED MODE ===
 			SetDrawColor(1, 1, 1)
 			DrawString(scrollOffsetX + 10, drawY, "LEFT", 16, "VAR", "^7" .. label .. ":" .. (pWarn or ""))
 			local labelEndW = DrawStringWidth(16, "VAR", "^7" .. label .. ":" .. (pWarn or ""))
-			DrawString(scrollOffsetX + 10 + labelEndW + 8, drawY + 2, "LEFT", 14, "VAR", tradeHelpers.getSlotDiffLabel(pItem, cItem))
+			DrawString(scrollOffsetX + 10 + labelEndW + 8, drawY + 2, "LEFT", 14, "VAR", ui(tradeHelpers.getSlotDiffLabel(pItem, cItem)))
 
 			if cItem then
 				local b1Hover, b2Hover, b3Hover, b2X, b2Y, b2W, b2H = tradeHelpers.drawCopyButtons(cursorX, cursorY, scrollOffsetX + contentWidth - 214, drawY + 21, slotMissing, LAYOUT.itemsCopyBtnW, LAYOUT.itemsCopyBtnH, LAYOUT.itemsBuyBtnW, LAYOUT.itemsEquipBtnW)
@@ -3959,7 +3975,7 @@ function CompareTabClass:DrawItems(vp, compareEntry, inputEvents)
 	if #jewelSlots > 0 then
 		-- Section header
 		SetDrawColor(1, 1, 1)
-		DrawString(scrollOffsetX + 10, drawY, "LEFT", 16, "VAR", "^7-- Jewels --")
+		DrawString(scrollOffsetX + 10, drawY, "LEFT", 16, "VAR", ui("^7-- Jewels --"))
 		drawY = drawY + 20
 
 		for jIdx, jEntry in ipairs(jewelSlots) do
@@ -4031,7 +4047,7 @@ function CompareTabClass:DrawItems(vp, compareEntry, inputEvents)
 			local count = self.primaryBuild:AddStatComparesToTooltip(self.itemTooltip, calcBase, output, header)
 			if count == 0 then
 				self.itemTooltip:AddLine(14, header)
-				self.itemTooltip:AddLine(14, "^7No changes.")
+				self.itemTooltip:AddLine(14, ui("^7No changes."))
 			end
 		end
 		SetDrawLayer(nil, 100)
@@ -4193,7 +4209,7 @@ function CompareTabClass:DrawSkills(vp, compareEntry)
 	-- Helper: build the exact string drawGemList will render (used for both drawing and width measurement)
 	local function buildGemDisplayString(entry)
 		if entry.status == "missing" then
-			return colorCodes.NEGATIVE .. "- " .. entry.name .. "^7"
+			return colorCodes.NEGATIVE .. "- " .. gameText.gem(entry.name) .. "^7"
 		elseif entry.gem then
 			local gemName = entry.gem.grantedEffect and entry.gem.grantedEffect.name or entry.gem.nameSpec or "?"
 			local gemColor = entry.gem.color or colorCodes.GEM
@@ -4203,7 +4219,7 @@ function CompareTabClass:DrawSkills(vp, compareEntry)
 			if entry.status == "additional" then
 				prefix = colorCodes.POSITIVE .. "+ "
 			end
-			return prefix .. gemColor .. gemName .. "^7" .. levelStr .. qualStr
+			return prefix .. gemColor .. gameText.gem(gemName) .. "^7" .. levelStr .. qualStr
 		end
 		return ""
 	end
@@ -4323,9 +4339,9 @@ function CompareTabClass:DrawSkills(vp, compareEntry)
 
 	-- Build display lists once and measure widest primary-side content
 	local function getGroupLabel(group, idx)
-		local groupLabel = group.displayLabel or group.label or ("Group " .. idx)
+		local groupLabel = group.displayLabel and gameText.group(group) or group.label or ui("Group %d"):format(idx)
 		if group.slot then
-			groupLabel = groupLabel .. " (" .. group.slot .. ")"
+			groupLabel = groupLabel .. " (" .. gameText.slot(group.slot) .. ")"
 		end
 		return groupLabel
 	end
@@ -4399,7 +4415,7 @@ function CompareTabClass:DrawSkills(vp, compareEntry)
 
 	SetDrawColor(1, 1, 1)
 	DrawString(vp.x + scrollOffsetX + 10, vp.y + 4, "LEFT", 18, "VAR", colorCodes.POSITIVE .. self:GetShortBuildName(self.primaryBuild.buildName))
-	DrawString(vp.x + scrollOffsetX + colWidth + 10, vp.y + 4, "LEFT", 18, "VAR", colorCodes.WARNING .. (compareEntry.label or "Compare Build"))
+	DrawString(vp.x + scrollOffsetX + colWidth + 10, vp.y + 4, "LEFT", 18, "VAR", colorCodes.WARNING .. (compareEntry.label or ui("Compare Build")))
 	SetDrawColor(0.5, 0.5, 0.5)
 	DrawImage(nil, vp.x + 4, vp.y + headerReserve, vp.width - 8, 2)
 
@@ -4521,7 +4537,7 @@ function CompareTabClass:DrawCalcsSkillHeader(vp, compareEntry, headerHeight, pr
 	DrawString(leftX, y + 2, "LEFT", 18, "VAR",
 		colorCodes.POSITIVE .. self:GetShortBuildName(self.primaryBuild.buildName))
 	DrawString(rightX, y + 2, "LEFT", 18, "VAR",
-		colorCodes.WARNING .. (compareEntry.label or "Compare Build"))
+		colorCodes.WARNING .. (compareEntry.label or ui("Compare Build")))
 	y = y + rowH
 
 	-- Draw labels next to each control row
@@ -4529,7 +4545,7 @@ function CompareTabClass:DrawCalcsSkillHeader(vp, compareEntry, headerHeight, pr
 		if control.shown == false or (type(control.shown) == "function" and not control:IsShown()) then
 			return false
 		end
-		DrawString(x, cy + 2, "LEFT", 14, "VAR", "^7" .. label .. ":")
+		DrawString(x, cy + 2, "LEFT", 14, "VAR", "^7" .. ui(label .. ":"))
 		return true
 	end
 
@@ -4623,10 +4639,10 @@ function CompareTabClass:DrawCalcsSkillHeader(vp, compareEntry, headerHeight, pr
 					end
 				end
 				for i, line in ipairs(primaryLines) do
-					DrawString(leftX, textY + 1 + (i - 1) * 18, "LEFT", 14, "VAR", "^7" .. line)
+				DrawString(leftX, textY + 1 + (i - 1) * 18, "LEFT", 14, "VAR", "^7" .. gameText.calcDetail(line))
 				end
 				for i, line in ipairs(compareLines) do
-					DrawString(rightX, textY + 1 + (i - 1) * 18, "LEFT", 14, "VAR", "^7" .. line)
+				DrawString(rightX, textY + 1 + (i - 1) * 18, "LEFT", 14, "VAR", "^7" .. gameText.calcDetail(line))
 				end
 				textY = textY + rowH
 			end
@@ -4829,7 +4845,7 @@ function CompareTabClass:DrawCalcs(vp, compareEntry)
 				SetDrawColor(sec.colour)
 				DrawImage(nil, x + 2, lineY, cardWidth - 4, 2)
 				-- Header text
-				DrawString(x + 3, lineY + 3, "LEFT", 16, "VAR BOLD", "^7" .. subSec.label .. ":")
+				DrawString(x + 3, lineY + 3, "LEFT", 16, "VAR BOLD", "^7" .. ui(subSec.label) .. ":")
 				-- Show extra info (e.g. "4521/5000 | 3800/4200")
 				if subSec.data and subSec.data.extra then
 					local extraTextW = DrawStringWidth(16, "VAR BOLD", subSec.label .. ":")
@@ -4877,7 +4893,7 @@ function CompareTabClass:DrawCalcs(vp, compareEntry)
 						DrawImage(nil, x + 2, lineY, labelWidth - 2, 18)
 					end
 					local textColor = rowData.color or "^7"
-					DrawString(x + labelWidth, lineY + 1, "RIGHT_X", 16, "VAR", textColor .. rowData.label .. "^7:")
+					DrawString(x + labelWidth, lineY + 1, "RIGHT_X", 16, "VAR", textColor .. ui(rowData.label) .. "^7:")
 
 					-- Primary value column
 					if not rowHovered then
@@ -4889,7 +4905,7 @@ function CompareTabClass:DrawCalcs(vp, compareEntry)
 					if colData and colData.format then
 						local ok, str = pcall(formatCalcStr, colData.format, primaryActor, colData)
 						if ok and str then
-							DrawString(x + valCol1X + 2, lineY + 9 - textSize / 2, "LEFT", textSize, "VAR", "^7" .. str)
+							DrawString(x + valCol1X + 2, lineY + 9 - textSize / 2, "LEFT", textSize, "VAR", "^7" .. gameText.calcValue(str))
 						end
 					end
 
@@ -4903,7 +4919,7 @@ function CompareTabClass:DrawCalcs(vp, compareEntry)
 					if colData and colData.format then
 						local ok, str = pcall(formatCalcStr, colData.format, compareActor, colData)
 						if ok and str then
-							DrawString(x + valCol2X + 2, lineY + 9 - textSize / 2, "LEFT", textSize, "VAR", "^7" .. str)
+							DrawString(x + valCol2X + 2, lineY + 9 - textSize / 2, "LEFT", textSize, "VAR", "^7" .. gameText.calcValue(str))
 						end
 					end
 
@@ -4955,7 +4971,7 @@ function CompareTabClass:DrawConfig(vp, compareEntry, headerOnly)
 	DrawString(headerBaseX + LAYOUT.configCol3 - 8, colHeaderY, "RIGHT_X", columnHeaderHeight, "VAR",
 		colorCodes.POSITIVE .. self:GetShortBuildName(self.primaryBuild.buildName))
 	DrawString(headerBaseX + LAYOUT.configCol3, colHeaderY, "LEFT", columnHeaderHeight, "VAR",
-		colorCodes.WARNING .. (compareEntry.label or "Compare Build"))
+		colorCodes.WARNING .. (compareEntry.label or ui("Compare Build")))
 	SetDrawColor(0.5, 0.5, 0.5)
 	DrawImage(nil, 4, colHeaderY + columnHeaderHeight + 4, vp.width - 8, 2)
 	if headerOnly then
@@ -4988,9 +5004,9 @@ function CompareTabClass:DrawConfig(vp, compareEntry, headerOnly)
 			SetDrawLayer(nil, 0)
 
 			-- Draw section label badge
-			local labelText = sec.name
+			local labelText = ui(sec.name)
 			if sec.diffCount > 0 then
-				labelText = labelText .. "  (" .. sec.diffCount .. " diff)"
+				labelText = labelText .. ui(" (%d diff)"):format(sec.diffCount)
 			end
 			local labelWidth = DrawStringWidth(14, "VAR", labelText)
 			SetDrawColor(0.66, 0.66, 0.66)
@@ -5013,7 +5029,7 @@ function CompareTabClass:DrawConfig(vp, compareEntry, headerOnly)
 						SetDrawLayer(nil, 0)
 					end
 					-- Label (reduce font size for long labels, matching ConfigTab behavior)
-					local labelStr = varData.label or varData.var
+					local labelStr = ui(varData.label or varData.var)
 					local labelSize = DrawStringWidth(14, "VAR", labelStr) > 228 and 12 or 14
 					SetDrawColor(1, 1, 1)
 					DrawString(boxX + labelOffset, rowY + 2, "LEFT", labelSize, "VAR",

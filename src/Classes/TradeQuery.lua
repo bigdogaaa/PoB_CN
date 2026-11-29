@@ -408,9 +408,9 @@ on trade site to work on other leagues and realms)]]
 	end
 	self.controls.fetchCountEdit.tooltipFunc = function(tooltip)
 		tooltip:Clear()
-		tooltip:AddLine(16, "Specify maximum number of item pages to retrieve per search from PoE Trade.")
-		tooltip:AddLine(16, "Each page fetches up to 10 items.")
-		tooltip:AddLine(16, "Acceptable Range is: 1 to 10")
+		tooltip:AddLine(16, ui("Specify maximum number of item pages to retrieve per search from PoE Trade."))
+		tooltip:AddLine(16, ui("Each page fetches up to 10 items."))
+		tooltip:AddLine(16, ui("Acceptable Range is: 1 to 10"))
 	end
 
 	-- Stat sort popup button
@@ -425,8 +425,8 @@ on trade site to work on other leagues and realms)]]
 	end)
 	self.controls.StatWeightMultipliersButton.tooltipFunc = function(tooltip)
 		tooltip:Clear()
-		tooltip:AddLine(16, "Sorts the weights by the stats selected multiplied by a value")
-		tooltip:AddLine(16, "Currently sorting by:")
+		tooltip:AddLine(16, ui("Sorts the weights by the stats selected multiplied by a value"))
+		tooltip:AddLine(16, ui("Currently sorting by:"))
 		for _, stat in ipairs(self.statSortSelectionList) do
 			tooltip:AddLine(16, s_format("%s: %.2f", stat.label, stat.weightMult))
 		end
@@ -1280,11 +1280,11 @@ you can add them, copy the link here, and press "Price Item" to evaluate the ite
 	controls["priceButton"..row_idx].tooltipFunc = function(tooltip)
 		tooltip:Clear()
 		if not main.api.authToken then
-			tooltip:AddLine(16, "You must log in to use the search feature")
+			tooltip:AddLine(16, ui("You must log in to use the search feature"))
 		elseif not controls["uri"..row_idx].validURL then
 			tooltip:AddLine(16, ui("Enter a valid trade URL"))
 		elseif jewelUniques[slotTbl.slotName] and (not slotTbl.selectedJewelNodeId or not self.itemsTab.sockets[slotTbl.selectedJewelNodeId] or self.itemsTab.sockets[slotTbl.selectedJewelNodeId].inactive) then
-			tooltip:AddLine(16, "Requires an active Jewel Socket")
+			tooltip:AddLine(16, ui("Requires an active Jewel Socket"))
 		end
 	end
 	local clampItemIndex = function(index)
@@ -1335,7 +1335,7 @@ you can add them, copy the link here, and press "Price Item" to evaluate the ite
 		if eval and eval[1] and eval[1].statDetails then
 			local scorePercent = self:GetResultScorePercent(eval[1])
 			local scoreColor = scorePercent and scorePercent >= 0 and colorCodes.POSITIVE or colorCodes.NEGATIVE
-			tooltip:AddLine(16, "^7Score Breakdown:")
+			tooltip:AddLine(16, ui("^7Score Breakdown:"))
 			for _, detail in ipairs(eval[1].statDetails) do
 				local color = detail.percentChange >= 0 and colorCodes.POSITIVE or colorCodes.NEGATIVE
 				tooltip:AddLine(16, s_format("  %s%s: %+.1f%%^7 (weight: %.2f)", color, detail.label, detail.percentChange, detail.weightMult))

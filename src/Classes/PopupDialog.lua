@@ -13,10 +13,10 @@ function PopupDialogClass:PopupDialog(width, height, title, controls, enterContr
 	self:ControlHost()
 	self:Control(nil, {0, 0, width, height})
 	self.x = function()
-		return m_floor((main.screenW - width) / 2)
+		return m_floor((main.screenW - self:GetProperty("width")) / 2)
 	end
 	self.y = function()
-		return m_floor((main.screenH - height) / 2)
+		return m_floor((main.screenH - self:GetProperty("height")) / 2)
 	end
 	self.title = title
 	self.controls = controls

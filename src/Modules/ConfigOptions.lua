@@ -7,6 +7,13 @@
 local m_min = math.min
 local m_max = math.max
 local s_format = string.format
+local locale = require("Modules.Localization")
+local ui = locale.ui
+
+local function modifierText(line)
+	local translated = locale.stat(line)
+	return translated ~= line and translated or ui(line)
+end
 
 local function applyPantheonDescription(tooltip, mode, index, value)
 	tooltip:Clear()
@@ -17,12 +24,13 @@ local function applyPantheonDescription(tooltip, mode, index, value)
 	if applyModes[mode] then
 		local god = data.pantheons[value.val]
 		for _, soul in ipairs(god.souls) do
-			local name = soul.name
+			local name = locale.base("Captured Soul of " .. soul.name)
+			name = name:match("^已捕获的(.-)之魂$") or name:match("^已捕获的(.-)灵魂$") or soul.name
 			local lines = { }
 			for _, mod in ipairs(soul.mods) do
-				table.insert(lines, mod.line)
+				table.insert(lines, modifierText(mod.line))
 			end
-			tooltip:AddLine(20, '^8'..name)
+			tooltip:AddLine(20, '^8'..ui(name))
 			tooltip:AddLine(14, '^6'..table.concat(lines, '\n'))
 			tooltip:AddSeparator(10)
 		end
@@ -39,7 +47,7 @@ local function banditTooltip(tooltip, mode, index, value)
 	local applyModes = { BODY = true, HOVER = true }
 	tooltip:Clear()
 	if applyModes[mode] then
-		tooltip:AddLine(14, '^8'..banditBenefits[value.val])
+		tooltip:AddLine(14, '^8'..modifierText(banditBenefits[value.val]))
 	end
 end
 
@@ -47,28 +55,23 @@ local function bossSkillsTooltip(tooltip, mode, index, value)
 	local applyModes = { BODY = true, HOVER = true }
 	tooltip:Clear()
 	if applyModes[mode] then
-		tooltip:AddLine(14, [[
+		tooltip:AddLine(14, ui([[
 ^7Used to fill in defaults for specific boss skills if the boss config is not set
 
 Bosses' damage is modified by roll range configuration, defaulted at a 70% roll, at the normal monster level for your character level (capped at 85)
-Fill in the exact damage numbers if more precision is needed]])
+Fill in the exact damage numbers if more precision is needed]]))
 		if value.val ~= "None" then
-			tooltip:AddLine(14, '\n^7'..value.val..": "..data.bossSkills[value.val].tooltip)
+			tooltip:AddLine(14, '\n^7'..ui(value.val)..": "..ui(data.bossSkills[value.val].tooltip))
 		end
 	end
 end
 
 local function LowLifeTooltip(modList, build)
-	local out = 'You will automatically be considered to be on Low ^xE05030Life ^7if you have at least '..100 - build.calcsTab.mainOutput.LowLifePercentage..'% ^xE05030Life ^7reserved'
-	out = out..'\nbut you can use this option to force it if necessary.'
-	return out
+	return ui("You will automatically be considered to be on Low ^xE05030Life ^7if you have at least %s%% ^xE05030Life ^7reserved\nbut you can use this option to force it if necessary."):format(100 - build.calcsTab.mainOutput.LowLifePercentage)
 end
 
 local function FullLifeTooltip(modList, build)
-	local out = 'You can be considered to be on Full ^xE05030Life ^7if you have at least '..build.calcsTab.mainOutput.FullLifePercentage..'% ^xE05030Life ^7left.'
-	out = out..'\nYou will automatically be considered to be on Full ^xE05030Life ^7if you have Chaos Inoculation,'
-	out = out..'\nbut you can use this option to force it if necessary.'
-	return out
+	return ui("You can be considered to be on Full ^xE05030Life ^7if you have at least %s%% ^xE05030Life ^7left.\nYou will automatically be considered to be on Full ^xE05030Life ^7if you have Chaos Inoculation,\nbut you can use this option to force it if necessary."):format(build.calcsTab.mainOutput.FullLifePercentage)
 end
 
 local function mapAffixTooltip(tooltip, mode, index, value)
@@ -78,34 +81,34 @@ local function mapAffixTooltip(tooltip, mode, index, value)
 	end
 	local applyModes = { BODY = true, HOVER = true }
 	if applyModes[mode] then
-		tooltip:AddLine(14, '^7'..value.val)
+		tooltip:AddLine(14, '^7'..locale.configChoice(value.label))
 		local affixData = data.mapMods.AffixData[value.val] or {}
 		if #affixData.tooltipLines > 0 then
 			if affixData.type == "check" then
 				for _, line in ipairs(affixData.tooltipLines) do
-					tooltip:AddLine(14, '^7'..line)
+					tooltip:AddLine(14, '^7'..modifierText(line))
 				end
 			elseif affixData.type == "list" then
 				for i, tier in ipairs({"Low", "Med", "High"}) do
-					tooltip:AddLine(16, '^7'..tier..": ")
+					tooltip:AddLine(16, '^7'..ui(tier)..": ")
 					for j, line in ipairs(affixData.tooltipLines) do
 						local modValue = (#affixData.tooltipLines > 1) and affixData.values[i][j] or affixData.values[i]
 						if modValue == nil then
-							tooltip:AddLine(14, '   ^7'..line)
+							tooltip:AddLine(14, '   ^7'..modifierText(line))
 						elseif modValue ~= 0 then
-							tooltip:AddLine(14, '   ^7'..s_format(line, modValue))
+							tooltip:AddLine(14, '   ^7'..modifierText(s_format(ui(line), modValue)))
 						end
 					end
 				end
 			elseif affixData.type == "count" then
 				for i, tier in ipairs({"Low", "Med", "High"}) do
-					tooltip:AddLine(16, '^7'..tier..": ")
+					tooltip:AddLine(16, '^7'..ui(tier)..": ")
 					for j, line in ipairs(affixData.tooltipLines) do
 						local modValue = {(#affixData.tooltipLines > 1) and (affixData.values[i][j] and affixData.values[i][j][1] or nil) or affixData.values[i][1], (#affixData.tooltipLines > 1) and (affixData.values[i][j] and affixData.values[i][j][2] or nil) or affixData.values[i][2]}
 						if modValue[2] == nil then
-							tooltip:AddLine(14, '   ^7'..line)
+							tooltip:AddLine(14, '   ^7'..modifierText(line))
 						elseif modValue[2] ~= 0 then
-							tooltip:AddLine(14, '   ^7'..s_format(line, modValue[1], modValue[2]))
+							tooltip:AddLine(14, '   ^7'..modifierText(s_format(ui(line), modValue[1], modValue[2])))
 						end
 					end
 				end

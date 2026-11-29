@@ -1,5 +1,0 @@
--- Item data (c) Grinding Gear Games
-return function(itemBases)
-#type Viscera
-#baseMatch BaseType Metadata/Items/Viscera/VisceraBase
-end

@@ -2447,6 +2447,7 @@ function PassiveSpecClass:RestoreUndoState(state, treeVersion)
 end
 
 function PassiveSpecClass:SetWindowTitleWithBuildClass()
+	if self.build.detached then return end
 	local classText = self.curAscendClassId == 0 and self.curClassName or self.curAscendClassName
 	if self.curSecondaryAscendClassId and self.curSecondaryAscendClassId ~= 0 and self.curSecondaryAscendClassName then
 		classText = classText .. " + " .. self.curSecondaryAscendClassName

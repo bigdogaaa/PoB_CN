@@ -3,7 +3,9 @@
 -- Module: Main
 -- Main module of program.
 --
-local ui = require("Modules.Localization").ui
+local localization = require("Modules.Localization")
+local ui = localization.ui
+local runtimePlugin = require("Modules.PluginHost").runtime()
 local ipairs = ipairs
 local t_insert = table.insert
 local t_remove = table.remove
@@ -87,7 +89,9 @@ function main:Init()
 	if not ignoreBuild then
 		self:SetMode("BUILD", false, "Unnamed build")
 	end
-	if launch.devMode or (GetScriptPath() == GetRuntimePath() and not launch.installedMode) then
+	if runtimePlugin and runtimePlugin.userPath then
+		self.userPath = runtimePlugin.userPath
+	elseif launch.devMode or (GetScriptPath() == GetRuntimePath() and not launch.installedMode) then
 		-- If running in dev mode or standalone mode, put user data in the script path
 		self.userPath = GetScriptPath().."/"
 	else
@@ -118,7 +122,7 @@ function main:Init()
 	self.slotOnlyTooltips = true
 	self.migrateEldritchImplicits = true
 	self.notSupportedModTooltips = true
-	self.notSupportedTooltipText = " ^8(Not supported in PoB yet)"
+	self.notSupportedTooltipText = " ^8" .. ui("(Not supported in PoB yet)")
 	self.showPublicBuilds = true
 	self.showFlavourText = true
 	self.showAnimations = true
@@ -380,11 +384,15 @@ function main:CanExit()
 end
 
 function main:Shutdown()
+	if localization.windowsInput and localization.windowsInput.shutdown then localization.windowsInput.shutdown() end
 	self:CallMode("Shutdown")
 	self:SaveSettings()
 end
 
 function main:OnFrame()
+	if localization.windowsInput and localization.windowsInput.drain then
+		localization.windowsInput.drain(function(text) self:OnChar(text) end)
+	end
 	self.screenW, self.screenH = GetVirtualScreenSize()
 
 	if self.screenH > self.screenW then
@@ -498,6 +506,7 @@ function main:OnFrame()
 	for _, onFrameFunc in pairs(self.onFrameFuncs) do
 		onFrameFunc()
 	end
+	if runtimePlugin and runtimePlugin.onFrame then runtimePlugin.onFrame(self) end
 end
 
 function main:OnKeyDown(key, doubleClick)
@@ -829,11 +838,7 @@ function main:OpenPathPopup(invalidPath, errMsg, ignoreBuild)
 	local defaultLabelPlacementX = 8
 
 	controls.label = new("LabelControl"):LabelControl({ "TOPLEFT", nil, "TOPLEFT" }, { defaultLabelPlacementX, 20, 206, 16 }, function()
-		return "^7User settings path cannot be loaded: ".. errMsg ..
-		"\nCurrent Path: "..invalidPath:gsub("?", "^1?^7").."/Path of Building/"..
-		"\nIf this location is managed by OneDrive, navigate to that folder and manually try" ..
-		"\nto open Settings.xml in a text editor before re-opening Path of Building" ..
-		"\nOtherwise, specify a new location for your Settings.xml:"
+		return ui("^7User settings path cannot be loaded: %s\nCurrent Path: %s\nIf this location is managed by OneDrive, navigate to that folder and manually try\nto open Settings.xml in a text editor before re-opening Path of Building\nOtherwise, specify a new location for your Settings.xml:"):format(errMsg, invalidPath:gsub("?", "^1?^7") .. "/Path of Building/")
 	end)
 	controls.userPath = new("EditControl"):EditControl({ "TOPLEFT", controls.label, "TOPLEFT" }, { 0, 60, 206, 20 }, invalidPath, nil, nil, nil, function(buf)
 		invalidPath = sanitiseText(buf)
@@ -846,7 +851,7 @@ function main:OpenPathPopup(invalidPath, errMsg, ignoreBuild)
 	controls.save = new("ButtonControl"):ButtonControl({ "TOPLEFT", controls.userPath, "TOPLEFT" }, { 0, 26, 206, 20 }, ui("Save"), function()
 		local res, msg = MakeDir(controls.userPath.buf)
 		if not res and msg ~= "No error" then
-			self:OpenMessagePopup(ui("Error"), "Couldn't create '"..controls.userPath.buf.."' : "..msg)
+			self:OpenMessagePopup(ui("Error"), ui("Couldn't create '%s': %s"):format(controls.userPath.buf, msg))
 		else
 			self:ChangeUserPath(controls.userPath.buf, ignoreBuild)
 			self:ClosePopup()
@@ -856,7 +861,7 @@ function main:OpenPathPopup(invalidPath, errMsg, ignoreBuild)
 	controls.cancel = new("ButtonControl"):ButtonControl(nil, { 0, 0, 0, 0 }, ui("Cancel"), function()
 		-- Do nothing, require user to enter a location
 	end)
-	self:OpenPopup(600, 150, "Change Settings Path", controls, "save", nil, "cancel")
+	self:OpenPopup(600, 150, ui("Change Settings Path"), controls, "save", nil, "cancel")
 end
 
 function main:ChangeUserPath(newUserPath, ignoreBuild)
@@ -941,10 +946,10 @@ function main:OpenOptionsPopup(savedState)
 	local defaultLabelSpacingPx = -4
 	local defaultLabelPlacementX = columnWidth*0.45
 
-	drawSectionHeader("app", "Application options")
+	drawSectionHeader("app", ui("Application options"))
 
 	controls.connectionProtocol = new("DropDownControl"):DropDownControl({ "TOPLEFT", controls.sectionAnchor, "TOPLEFT" }, { currentX + defaultLabelPlacementX, currentY, 100, 18 }, {
-		{ label = "Auto", protocol = 0 },
+		{ label = ui("Auto"), protocol = 0 },
 		{ label = "IPv4", protocol = 1 },
 		{ label = "IPv6", protocol = 2 },
 	}, function(index, value)
@@ -971,7 +976,7 @@ function main:OpenOptionsPopup(savedState)
 
 	nextRow()
 	controls.dpiScaleOverride = new("DropDownControl"):DropDownControl({ "TOPLEFT", controls.sectionAnchor, "TOPLEFT" }, { currentX + defaultLabelPlacementX, currentY, 150, 18 }, {
-		{ label = "Use system default", percent = 0 },
+		{ label = ui("Use system default"), percent = 0 },
 		{ label = "100%", percent = 100 },
 		{ label = "125%", percent = 125 },
 		{ label = "150%", percent = 150 },
@@ -996,13 +1001,13 @@ function main:OpenOptionsPopup(savedState)
 	if self.buildPath ~= self.defaultBuildPath then
 		controls.buildPath:SetText(self.buildPath)
 	end
-	controls.buildPath.tooltipText = "Overrides the default save location for builds.\nThe default location is: '"..self.defaultBuildPath.."'"
+	controls.buildPath.tooltipText = ui("Overrides the default save location for builds.\nThe default location is: '%s'"):format(self.defaultBuildPath)
 
 	nextRow()
 	controls.nodePowerTheme = new("DropDownControl"):DropDownControl({ "TOPLEFT", controls.sectionAnchor, "TOPLEFT" }, { currentX + defaultLabelPlacementX, currentY, 100, 18 }, {
-		{ label = "Red & Blue", theme = "RED/BLUE" },
-		{ label = "Red & Green", theme = "RED/GREEN" },
-		{ label = "Green & Blue", theme = "GREEN/BLUE" },
+		{ label = ui("Red & Blue"), theme = "RED/BLUE" },
+		{ label = ui("Red & Green"), theme = "RED/GREEN" },
+		{ label = ui("Green & Blue"), theme = "GREEN/BLUE" },
 	}, function(index, value)
 		self.nodePowerTheme = value.theme
 	end)
@@ -1019,8 +1024,8 @@ function main:OpenOptionsPopup(savedState)
 		end
 	end)
 	controls.colorPositiveLabel = new("LabelControl"):LabelControl({ "RIGHT", controls.colorPositive, "LEFT" }, { defaultLabelSpacingPx, 0, 0, 16 }, ui("^7Hex colour for positive values:"))
-	controls.colorPositive.tooltipText = "Overrides the default hex colour for positive values in breakdowns. \nExpected format is 0x000000. " ..
-		"The default value is " .. tostring(defaultColorCodes.POSITIVE:gsub('^(^)', '0')) .. ".\nIf updating while inside a build, please re-load the build after saving."
+	local colorHelp = ui("Expected format is 0x000000. The default value is %s.\nIf updating while inside a build, please re-load the build after saving.")
+	controls.colorPositive.tooltipText = ui("Overrides the default hex colour for positive values in breakdowns.") .. "\n" .. colorHelp:format((defaultColorCodes.POSITIVE:gsub("^%^", "0")))
 
 	nextRow()
 	controls.colorNegative = new("EditControl"):EditControl({ "TOPLEFT", controls.sectionAnchor, "TOPLEFT" }, { currentX + defaultLabelPlacementX, currentY, 100, 18 }, tostring(self.colorNegative:gsub('^(^)', '0')), nil, nil, 8, function(buf)
@@ -1031,8 +1036,7 @@ function main:OpenOptionsPopup(savedState)
 		end
 	end)
 	controls.colorNegativeLabel = new("LabelControl"):LabelControl({ "RIGHT", controls.colorNegative, "LEFT" }, { defaultLabelSpacingPx, 0, 0, 16 }, ui("^7Hex colour for negative values:"))
-	controls.colorNegative.tooltipText = "Overrides the default hex colour for negative values in breakdowns. \nExpected format is 0x000000. " ..
-		"The default value is " .. tostring(defaultColorCodes.NEGATIVE:gsub('^(^)', '0')) .. ".\nIf updating while inside a build, please re-load the build after saving."
+	controls.colorNegative.tooltipText = ui("Overrides the default hex colour for negative values in breakdowns.") .. "\n" .. colorHelp:format((defaultColorCodes.NEGATIVE:gsub("^%^", "0")))
 
 	nextRow()
 
@@ -1044,8 +1048,7 @@ function main:OpenOptionsPopup(savedState)
 		end
 	end)
 	controls.colorHighlightLabel = new("LabelControl"):LabelControl({ "RIGHT", controls.colorHighlight, "LEFT" }, { defaultLabelSpacingPx, 0, 0, 16 }, ui("^7Hex colour for highlight nodes:"))
-	controls.colorHighlight.tooltipText = "Overrides the default hex colour for highlighting nodes in passive tree search. \nExpected format is 0x000000. " ..
-		"The default value is " .. tostring(defaultColorCodes.HIGHLIGHT:gsub('^(^)', '0')) .."\nIf updating while inside a build, please re-load the build after saving."
+	controls.colorHighlight.tooltipText = ui("Overrides the default hex colour for highlighting nodes in passive tree search.") .. "\n" .. colorHelp:format((defaultColorCodes.HIGHLIGHT:gsub("^%^", "0")))
 
 	nextRow()
 	controls.betaTest = new("CheckBoxControl"):CheckBoxControl({ "TOPLEFT", controls.sectionAnchor, "TOPLEFT" }, { currentX + defaultLabelPlacementX, currentY, 20 }, ui("^7Opt-in to weekly beta test builds:"), function(state)
@@ -1077,13 +1080,13 @@ function main:OpenOptionsPopup(savedState)
 	controls.showAllItemAffixes = new("CheckBoxControl"):CheckBoxControl({ "TOPLEFT", controls.sectionAnchor, "TOPLEFT" }, { currentX + defaultLabelPlacementX, currentY, 20 }, ui("^7Show all item affixes sliders:"), function(state)
 		self.showAllItemAffixes = state
 	end)
-	controls.showAllItemAffixes.tooltipText = "Display all item affix slots as a stacked list instead of hiding them in dropdowns."
+	controls.showAllItemAffixes.tooltipText = ui("Display all item affix slots as a stacked list instead of hiding them in dropdowns.")
 
 	nextRow()
 	controls.disableScrollControlInteraction = new("CheckBoxControl"):CheckBoxControl({ "TOPLEFT", controls.sectionAnchor, "TOPLEFT" }, { currentX + defaultLabelPlacementX, currentY, 20 }, ui("^7Disable control scroll interaction:"), function(state)
 		self.disableScrollControlInteraction = state
 	end)
-	controls.disableScrollControlInteraction.tooltipText = "Disable changing the values in controls such as dropdowns or numeric inputs when using the scroll wheel."
+	controls.disableScrollControlInteraction.tooltipText = ui("Disable changing the values in controls such as dropdowns or numeric inputs when using the scroll wheel.")
 
 	nextRow()
 
@@ -1096,7 +1099,7 @@ function main:OpenOptionsPopup(savedState)
 	end
 
 	-- Build-related Option Section starts
-	drawSectionHeader("build", "Build-related options")
+	drawSectionHeader("build", ui("Build-related options"))
 
 	controls.showThousandsSeparators = new("CheckBoxControl"):CheckBoxControl({ "TOPLEFT", controls.sectionAnchor, "TOPLEFT" }, { currentX + defaultLabelPlacementX, currentY, 20 }, ui("^7Show thousands separators:"), function(state)
 	self.showThousandsSeparators = state
@@ -1159,7 +1162,7 @@ function main:OpenOptionsPopup(savedState)
 	nextRow()
 	controls.slotOnlyTooltips = new("CheckBoxControl"):CheckBoxControl({ "TOPLEFT", controls.sectionAnchor, "TOPLEFT" }, { currentX + defaultLabelPlacementX, currentY, 20 }, ui("^7Show tooltips only for affected slots:"), function(state)
 		self.slotOnlyTooltips = state
-	end, "Shows comparisons in tooltips only for the slot you are currently placing the item in, instead of all slots.")
+	end, ui("Shows comparisons in tooltips only for the slot you are currently placing the item in, instead of all slots."))
 	controls.slotOnlyTooltips.state = self.slotOnlyTooltips
 
 	nextRow()
@@ -1180,7 +1183,7 @@ function main:OpenOptionsPopup(savedState)
 	controls.invertSliderScrollDirection = new("CheckBoxControl"):CheckBoxControl({ "TOPLEFT", controls.sectionAnchor, "TOPLEFT" }, { currentX + defaultLabelPlacementX, currentY, 20 }, ui("^7Invert slider scroll direction:"), function(state)
 		self.invertSliderScrollDirection = state
 	end)
-	controls.invertSliderScrollDirection.tooltipText = "Default scroll direction is:\nScroll Up = Move right\nScroll Down = Move left"
+	controls.invertSliderScrollDirection.tooltipText = ui("Default scroll direction is:\nScroll Up = Move right\nScroll Down = Move left")
 	controls.invertSliderScrollDirection.state = self.invertSliderScrollDirection
 	
 	if launch.devMode then
@@ -1188,7 +1191,7 @@ function main:OpenOptionsPopup(savedState)
 		controls.disableDevAutoSave = new("CheckBoxControl"):CheckBoxControl({ "TOPLEFT", controls.sectionAnchor, "TOPLEFT" }, { currentX + defaultLabelPlacementX, currentY, 20 }, ui("^7Disable Dev AutoSave:"), function(state)
 			self.disableDevAutoSave = state
 		end)
-		controls.disableDevAutoSave.tooltipText = "Do not Autosave builds while on Dev branch"
+		controls.disableDevAutoSave.tooltipText = ui("Do not Autosave builds while on Dev branch")
 		controls.disableDevAutoSave.state = self.disableDevAutoSave
 	end
 
@@ -1405,7 +1408,7 @@ function main:OpenAboutPopup(helpSectionIndex)
 	local helpSections = { }
 	local helpSectionHeights = { }
 	do
-		local helpName = launch.devMode and "../help.txt" or "help.txt"
+		local helpName = localization.helpFile or (launch.devMode and "../help.txt" or "help.txt")
 		local helpFile = io.open(helpName, "r")
 		if helpFile then
 			helpFile:close()
@@ -1416,7 +1419,7 @@ function main:OpenAboutPopup(helpSectionIndex)
 						t_insert(helpList, { height = textSize / 2 })
 					end
 					t_insert(helpSections, { title = title, height = #helpList })
-					t_insert(helpList, { height = titleSize, "^7"..title.." ("..#helpSections..")" })
+					t_insert(helpList, { height = titleSize, "^7"..ui(title).." ("..#helpSections..")" })
 				else
 					local dev = line:match("^DEV%[(.+)%]$")
 					if not ( dev and not launch.devMode ) then
@@ -1445,7 +1448,7 @@ function main:OpenAboutPopup(helpSectionIndex)
 				if sectionValues.title == "Contents" then
 					t_insert(helpList, (sectionValues.height + sectionIndex), { height = textSize, "^7 "})
 					for i, sectionValuesInner in ipairs(helpSections) do
-						t_insert(helpList, (sectionValues.height + i + sectionIndex), { height = textSize, "^7"..tostring(i)..". "..sectionValuesInner.title })
+						t_insert(helpList, (sectionValues.height + i + sectionIndex), { height = textSize, "^7"..tostring(i)..". "..ui(sectionValuesInner.title) })
 					end
 				end
 				helpSections[sectionIndex].height = helpSections[sectionIndex].height + (contentsDone and (#helpSections + 1) or 0)
@@ -1472,11 +1475,12 @@ function main:OpenAboutPopup(helpSectionIndex)
 		self:ClosePopup()
 	end)
 	controls.version = new("LabelControl"):LabelControl(nil, {0, 18, 0, 18}, "^7Path of Building Community Fork v"..launch.versionNumber)
-	controls.forum = new("LabelControl"):LabelControl(nil, {0, 36, 0, 18}, "^7Based on Openarl's Path of Building")
-	controls.github = new("ButtonControl"):ButtonControl(nil, {0, 62, 438, 18}, "^7GitHub page: ^x4040FFhttps://github.com/PathOfBuildingCommunity/PathOfBuilding", function(control)
+	controls.forum = new("LabelControl"):LabelControl(nil, {0, 36, 0, 18}, ui("^7Based on Openarl's Path of Building"))
+	controls.github = new("ButtonControl"):ButtonControl(nil, {0, 62, 438, 18}, ui("^7GitHub page: ^x4040FFhttps://github.com/PathOfBuildingCommunity/PathOfBuilding"), function(control)
 		OpenURL("https://github.com/PathOfBuildingCommunity/PathOfBuilding")
 	end)
-	controls.verLabel = new("ButtonControl"):ButtonControl({"TOPLEFT", nil, "TOPLEFT"}, {10, 85, 100, 18}, ui("^7Version history:"), function()
+	local versionLabel = ui("^7Version history:")
+	controls.verLabel = new("ButtonControl"):ButtonControl({"TOPLEFT", nil, "TOPLEFT"}, {10, 85, m_max(100, DrawStringWidth(16, "VAR", versionLabel) + 12), 18}, versionLabel, function()
 		controls.changelog.list = changeList
 		controls.changelog.sectionHeights = changeVersionHeights
 	end)
@@ -1666,7 +1670,7 @@ function main:CopyFolder(srcName, dstName)
 end
 
 function main:OpenPopup(width, height, title, controls, enterControl, defaultControl, escapeControl, scrollBarFunc, resizeFunc)
-	local popup = new("PopupDialog"):PopupDialog(width, height, title, controls, enterControl, defaultControl, escapeControl, scrollBarFunc, resizeFunc)
+	local popup = new("PopupDialog"):PopupDialog(width, height, ui(title), controls, enterControl, defaultControl, escapeControl, scrollBarFunc, resizeFunc)
 	t_insert(self.popups, 1, popup)
 	return popup
 end
@@ -1676,6 +1680,7 @@ function main:ClosePopup()
 end
 
 function main:OpenMessagePopup(title, msg)
+	msg = ui(msg)
 	local controls = { }
 	local numMsgLines = 0
 	for line in string.gmatch(msg .. "\n", "([^\n]*)\n") do
@@ -1689,6 +1694,7 @@ function main:OpenMessagePopup(title, msg)
 end
 
 function main:OpenConfirmPopup(title, msg, confirmLabel, onConfirm, extraLabel, onExtra)
+	msg, confirmLabel, extraLabel = ui(msg), ui(confirmLabel), ui(extraLabel)
 	local controls = { }
 	local numMsgLines = 0
 	for line in string.gmatch(msg .. "\n", "([^\n]*)\n") do
@@ -1770,11 +1776,10 @@ function main:OpenCloudErrorPopup(fileName)
 	ConPrintf('^1Error: file offline "%s" provider: "%s" status: "%s"', fileName or "?", provider, status)
 	fileName = fileName and "\n\n^8'"..fileName.."'" or ""
 	local version = "^8v"..launch.versionNumber..(launch.versionBranch and " "..launch.versionBranch or "")..(launch.devMode and " (dev)" or "")
-	local title = " ^1Error "
-	provider = provider or "your cloud provider"
+	local title = " ^1" .. ui("Error") .. " "
+	provider = provider or ui("your cloud provider")
 	local statusText = tostring(status) or "nil"
-	local msg = "\n^7Cannot read file.\n\nMake sure "..provider.." is running then restart "..APP_NAME.." and try again."..
-		fileName.."\nstatus: "..statusText.."\n\n"..version
+	local msg = ui("\n^7Cannot read file.\n\nMake sure %s is running then restart %s and try again.%s\nstatus: %s\n\n%s"):format(provider, APP_NAME, fileName, ui(statusText), version)
 	local url = "https://github.com/PathOfBuildingCommunity/PathOfBuilding/wiki/CloudError"
 	local controls = { }
 	local numMsgLines = 0

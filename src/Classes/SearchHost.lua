@@ -6,6 +6,7 @@
 
 ---@class SearchHost
 local SearchHostClass = newClass("SearchHost")
+local pasteText = require("Modules.Localization").pasteText
 
 function SearchHostClass:SearchHost(listAccessor, valueAccessor, ignoreOrder)
 	self.searchListAccessor = listAccessor
@@ -111,7 +112,7 @@ end
 
 function SearchHostClass:OnSearchKeyDown(key)
 	if self.localizedSearch and key == "v" and IsKeyDown("CTRL") then
-		local pasted = Paste()
+		local pasted = pasteText()
 		if pasted and self.localizedSearch.isChinese(pasted) then
 			return self:OnSearchChar(pasted:gsub("^%s*(.-)%s*$", "%1"):gsub("[%c]+", " "))
 		end

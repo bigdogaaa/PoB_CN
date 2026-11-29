@@ -90,10 +90,16 @@ local influenceInfo = itemLib.influenceInfo.all
 
 ---@class Item
 local ItemClass = newClass("Item")
+local gameText = require("Modules.Localization")
 
 function ItemClass:Item(raw, rarity, highQuality)
 	if raw then
-		self:ParseRaw(sanitiseText(raw), rarity, highQuality)
+		local canonical, reason = gameText.itemImport(raw)
+		if canonical then
+			self:ParseRaw(sanitiseText(canonical, gameText.preserveItemUnicode), rarity, highQuality)
+		else
+			self.importError = reason
+		end
 	end
 	return self
 end

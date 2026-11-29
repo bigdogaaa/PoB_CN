@@ -69,7 +69,34 @@ local conditions = {
 	["While a Pinnacle Atlas Boss is in your Presence"] = "身边有异界巅峰首领时，",
 }
 local adaptations = require("Plugins.Chinese.PobStatAdaptations")
-return function(fallback, tracker, gem, passive)
+return function(fallback, provider, gem, passive)
+	local function joinedFoulborn(key, values, id, translate)
+		local foulborn = data and data.itemMods and data.itemMods.Foulborn
+		if not id or not foulborn then return end
+		local ids = data.foulbornMap and data.foulbornMap[id]
+		if not ids and foulborn[id] then ids = { id } end
+		local result
+		for _, modId in pairs(ids or {}) do
+			local mod = foulborn[modId]
+			if mod and #mod > 1 and shape(table.concat(mod, " ")) == key then
+				if result then return end
+				local rows, index = {}, 0
+				for _, part in ipairs(mod) do
+					local partKey = shape(part)
+					local original = partKey:gsub("#", function()
+						index = index + 1
+						return values[index]
+					end)
+					local translated, source = translate(original, modId, "exact")
+					if not source then return end
+					rows[#rows + 1] = translated
+				end
+				result = table.concat(rows, "\n")
+			end
+		end
+		return result
+	end
+
 	local function translate(line, modId, clientOnly)
 		if type(line) ~= "string" then return line end
 		local pos = 1
@@ -81,32 +108,36 @@ return function(fallback, tracker, gem, passive)
 		local plain = line:sub(pos)
 		local key, values = shape(plain)
 		local template, source
-		if tracker then
+		if provider then
 			local flatKey = key:gsub("%s+", " "):match("^ *(.-) *$")
-			local context = tracker.context and tracker.context[modId]
+			local context = provider.context and provider.context[modId]
 			template = context and (guarded(context[key], values) or
 				(clientOnly ~= "exact" and guarded(context[flatKey], values)))
 			source = "client-id"
 			if not template then
-				template = guarded(tracker.guarded[key], values) or tracker.csd[key]
+				template = guarded(provider.guarded[key], values) or provider.csd[key]
 				source = "client-template"
 			end
 			if not template and clientOnly ~= "exact" then
-				template = tracker.csdJoined and
-					(guarded(tracker.guardedJoined[flatKey], values) or tracker.csdJoined[flatKey])
+				template = provider.csdJoined and
+					(guarded(provider.guardedJoined[flatKey], values) or provider.csdJoined[flatKey])
 				source = "client-joined"
+			end
+			if not template and clientOnly ~= "exact" and modId then
+				local joined = joinedFoulborn(flatKey, values, modId, translate)
+				if joined then return line:sub(1, pos - 1) .. joined, "client-foulborn" end
 			end
 			if not template and clientOnly then return line end
 			if not template then
-				template = tracker.conditional and tracker.conditional[plain]
-				source = "tracker-client-poedb"
+				template = provider.conditional and provider.conditional[plain]
+				source = "localized-condition"
 			end
 			if not template then
-				template = tracker.trade[key]
-				source = "tracker-trade"
+				template = provider.trade[key]
+				source = "localized-trade"
 			end
 			if not template then
-				template = guarded(tracker.referenceGuarded[key], values) or tracker.reference[key]
+				template = guarded(provider.referenceGuarded[key], values) or provider.reference[key]
 				source = "community-reference"
 			end
 		end
@@ -124,6 +155,12 @@ return function(fallback, tracker, gem, passive)
 			source = "pob-adaptation"
 		end
 		if not template then
+			local cluster = adaptations.clusterSmallPassive
+			if plain:sub(1, #cluster.en) == cluster.en then
+				local effect = plain:sub(#cluster.en + 1)
+				local translated = translate(effect, modId)
+				if translated ~= effect then return line:sub(1, pos - 1) .. cluster.zh .. translated, "pob-adaptation" end
+			end
 			if plain:find("\n", 1, true) then
 				local lines = {}
 				for row in (plain .. "\n"):gmatch("(.-)\n") do

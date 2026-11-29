@@ -8,6 +8,8 @@ local m_min = math.min
 local m_floor = math.floor
 local protected_replace = "*"
 local utf8 = require('lua-utf8')
+local locale = require("Modules.Localization")
+local fitLabel = locale.fitLabel
 
 local function lastLine(str)
 	local lastLineIndex = 1
@@ -99,7 +101,7 @@ function EditClass:EditControl(anchor, rect, init, prompt, filter, limit, change
 end
 
 function EditClass:SetText(text, notify)
-	self.buf = tostring(text)
+	self.buf = text == nil and "" or tostring(text)
 	self.caret = #self.buf + 1
 	self.sel = nil
 	if notify and self.changeFunc then
@@ -209,6 +211,18 @@ function EditClass:ZoomText(zoom)
 	self.lineHeight = textHeight
 end
 
+function EditClass:GetTextInsets(width, height, textHeight)
+	local buttonSpace = self.isNumeric and (height - 4) * 2 + 1
+		or (self.controls.buttonClear and #self.buf > 0 and height - 4 or 0)
+	if not self.prompt then return "", 0, buttonSpace end
+	local prompt = self.prompt .. ":"
+	local maxPrompt = math.max(0, width - buttonSpace - 4 - textHeight * 1.5)
+	if fitLabel then prompt = fitLabel(prompt, textHeight, maxPrompt) end
+	local inset = math.min(m_max(0, width - buttonSpace - 4),
+		DrawStringWidth(textHeight, self.font, prompt) + (prompt ~= "" and textHeight / 4 or 0))
+	return prompt, inset, buttonSpace
+end
+
 function EditClass:UpdateScrollBars()
 	local width, height = self:GetSize()
 	local textHeight = self.lineHeight or (height - 4)
@@ -216,7 +230,9 @@ function EditClass:UpdateScrollBars()
 		self.controls.scrollBarH:SetContentDimension(DrawStringWidth(textHeight, self.font, self.buf) + 2, width - 18)
 		self.controls.scrollBarV:SetContentDimension(newlineCount(self.buf.."\n") * textHeight, height - (self.controls.scrollBarH.enabled and 18 or 4))
 	else
-		self.controls.scrollBarH:SetContentDimension(DrawStringWidth(textHeight, self.font, self.buf) + 2, width - 4 - (self.prompt and DrawStringWidth(textHeight, self.font, self.prompt) + textHeight/2 or 0))
+		local _, leftInset, rightInset = self:GetTextInsets(width, height, textHeight)
+		self.controls.scrollBarH:SetContentDimension(DrawStringWidth(textHeight, self.font, self.buf) + 2,
+			m_max(1, width - 4 - leftInset - rightInset))
 	end
 end
 
@@ -274,13 +290,12 @@ function EditClass:Draw(viewPort, noTooltip)
 	local textX = x + 2
 	local textY = y + 2
 	local textHeight = self.lineHeight or (height - 4)
+	local prompt, marginL, buttonSpace = self:GetTextInsets(width, height, textHeight)
 	if self.prompt then
-		if not enabled then
-			DrawString(textX, textY, "LEFT", textHeight, self.font, self.disableCol..self.prompt)
-		else
-			DrawString(textX, textY, "LEFT", textHeight, self.font, self.textCol..self.prompt..":")
-		end
-		textX = textX + DrawStringWidth(textHeight, self.font, self.prompt) + textHeight/2
+		SetViewport(textX, textY, m_max(1, marginL), textHeight)
+		DrawString(0, 0, "LEFT", textHeight, self.font, (enabled and self.textCol or self.disableCol) .. prompt)
+		SetViewport()
+		textX = textX + marginL
 	end
 	if not enabled then
 		return
@@ -291,10 +306,9 @@ function EditClass:Draw(viewPort, noTooltip)
 		SetDrawLayer(nil, 0)
 	end
 	self:UpdateScrollBars()
-	local marginL = textX - x - 2
-	local marginR = self.controls.scrollBarV:IsShown() and 14 or 0
+	local marginR = m_max(buttonSpace, self.controls.scrollBarV:IsShown() and 14 or 0)
 	local marginB = self.controls.scrollBarH:IsShown() and 14 or 0
-	SetViewport(textX, textY, width - 4 - marginL - marginR, height - 4 - marginB)
+	SetViewport(textX, textY, m_max(1, width - 4 - marginL - marginR), m_max(1, height - 4 - marginB))
 	if not self.hasFocus then
 		if self.buf == '' and self.placeholder then
 			SetDrawColor(self.disableCol)
@@ -498,9 +512,8 @@ function EditClass:OnKeyDown(key, doubleClick)
 			local textX = x + 2
 			local textY = y + 2
 			local textHeight = self.lineHeight or (height - 4)
-			if self.prompt then
-				textX = textX + DrawStringWidth(textHeight, self.font, self.prompt) + textHeight/2
-			end
+			local _, leftInset = self:GetTextInsets(width, height, textHeight)
+			textX = textX + leftInset
 			local cursorX, cursorY = GetCursorPos()
 			self.caret = DrawStringCursorIndex(textHeight, self.font, self.buf, cursorX - textX + self.controls.scrollBarH.offset, cursorY - textY + self.controls.scrollBarV.offset)
 			self.sel = self.caret
@@ -531,7 +544,7 @@ function EditClass:OnKeyDown(key, doubleClick)
 			end
 		end
 	elseif key == "v" and ctrl or key == "RIGHTBUTTON" and self.Object:IsMouseOver() then
-		local text = Paste()
+		local text = locale.pasteText()
 		if text then
 			if self.pasteFilter then
 				text = self.pasteFilter(text)

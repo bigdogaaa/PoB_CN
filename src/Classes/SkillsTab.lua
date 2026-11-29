@@ -103,6 +103,7 @@ function SkillsTabClass:SkillsTab(build)
 		self:AddUndoState()
 	end)
 	self.controls.setSelect.enableDroppedWidth = true
+	self.controls.setSelect.displayText = function(label) return label == "Default" and ui(label) or label end
 	self.controls.setSelect.enabled = function()
 		return #self.skillSetOrderList > 1
 	end
@@ -139,7 +140,7 @@ ui([[
 	self.controls.defaultLevel.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
 		if mode ~= "OUT" and value.description then
-			tooltip:AddLine(16, "^7" .. value.description)
+			tooltip:AddLine(16, "^7" .. value.description:gsub("[^\n]+", ui))
 		end
 	end
 	self.controls.defaultLevelLabel = new("LabelControl"):LabelControl({ "RIGHT", self.controls.defaultLevel, "LEFT" }, { -4, 0, 0, 16 }, ui("^7Default gem level:"))
@@ -899,9 +900,9 @@ function SkillsTabClass:CreateGemSlot(index)
 
 			-- Function for both granted effect and secondary such as vaal
 			local addQualityLines = function(qualityList, grantedEffect)
-				tooltip:AddLine(18, colorCodes.GEM..grantedEffect.name)
+				tooltip:AddLine(18, colorCodes.GEM..gameText.gem(grantedEffect.name))
 				-- Hardcoded to use 20% quality instead of grabbing from gem, this is for consistency and so we always show something
-				tooltip:AddLine(16, colorCodes.NORMAL.."At +20% Quality:")
+				tooltip:AddLine(16, colorCodes.NORMAL..ui("At +%d%% Quality:"):format(20))
 				for k, qual in pairs(qualityList) do
 					-- Do the stats one at a time because we're not guaranteed to get the descriptions in the same order we look at them here
 					local stats = { }
@@ -912,9 +913,9 @@ function SkillsTabClass:CreateGemSlot(index)
 						if line then
 							-- Check if we have a handler for the mod in the gem's statMap or in the shared stat map for skills
 							if grantedEffect.statMap[qual[1]] or self.build.data.skillStatMap[qual[1]] then
-								tooltip:AddLine(16, colorCodes.MAGIC..line)
+								tooltip:AddLine(16, colorCodes.MAGIC..gameText.stat(line))
 							else
-								local line = colorCodes.UNSUPPORTED..line
+								local line = colorCodes.UNSUPPORTED..gameText.stat(line)
 								line = main.notSupportedModTooltips and (line .. main.notSupportedTooltipText) or line
 								tooltip:AddLine(16, line)
 							end
@@ -983,7 +984,7 @@ function SkillsTabClass:CreateGemSlot(index)
 					self.displayGroup.gemList[index].enabled = not self.displayGroup.gemList[index].enabled
 					local output = calcFunc()
 					self.displayGroup.gemList[index].enabled = not self.displayGroup.gemList[index].enabled
-					self.build:AddStatComparesToTooltip(tooltip, calcBase, output, self.displayGroup.gemList[index].enabled and "^7Disabling this gem will give you:" or "^7Enabling this gem will give you:")
+					self.build:AddStatComparesToTooltip(tooltip, calcBase, output, "^7" .. ui(self.displayGroup.gemList[index].enabled and "Disabling this gem will give you:" or "Enabling this gem will give you:"))
 				end
 			end
 		end
@@ -1343,11 +1344,11 @@ function SkillsTabClass:AddSocketGroupTooltip(tooltip, socketGroup)
 		if index > 1 then
 			tooltip:AddSeparator(10)
 		end
-		tooltip:AddLine(16, "^7Active Skill #"..index..":")
+		tooltip:AddLine(16, "^7"..ui("Active Skill #%d:"):format(index))
 		for _, skillEffect in ipairs(activeSkill.effectList) do
 			tooltip:AddLine(20, string.format("%s%s ^7%d%s/%d%s",
 				data.skillColorMap[skillEffect.grantedEffect.color],
-				skillEffect.grantedEffect.name,
+				gameText.gem(skillEffect.grantedEffect.name),
 				skillEffect.srcInstance and skillEffect.srcInstance.level or skillEffect.level,
 				(skillEffect.srcInstance and skillEffect.level > skillEffect.srcInstance.level) and colorCodes.MAGIC.."+"..(skillEffect.level - skillEffect.srcInstance.level).."^7" or "",
 				skillEffect.srcInstance and skillEffect.srcInstance.quality or skillEffect.quality,
@@ -1359,7 +1360,7 @@ function SkillsTabClass:AddSocketGroupTooltip(tooltip, socketGroup)
 		end
 		if activeSkill.minion then
 			tooltip:AddSeparator(10)
-			tooltip:AddLine(16, "^7Active Skill #" .. index .. "'s Main Minion Skill:")
+			tooltip:AddLine(16, "^7"..ui("Main Minion Skill of Active Skill #%d:"):format(index))
 			local activeEffect = activeSkill.minion.mainSkill.effectList[1]
 			tooltip:AddLine(20, string.format("%s%s ^7%d%s/%d%s",
 				data.skillColorMap[activeEffect.grantedEffect.color],

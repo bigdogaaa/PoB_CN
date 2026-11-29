@@ -95,7 +95,7 @@ function NotableDBClass:BuildSortOrder()
 	for id, stat in ipairs(data.powerStatList) do
 		if not stat.ignoreForItems then
 			t_insert(self.sortDropList, {
-				label="Sort by "..stat.label,
+				label=ui("Sort by %s"):format(ui(stat.label)),
 				sortMode=stat.itemField or stat.stat,
 				itemField=stat.itemField,
 				stat=stat.stat,

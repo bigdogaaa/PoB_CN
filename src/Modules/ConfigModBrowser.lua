@@ -123,9 +123,9 @@ local function sortAlphabeticallyIgnoringValues(a, b)
 end
 
 local NO_MATCH_TEXT = ui("No matching modifiers found")
-local function updateDisplayList(controls, displayList, modList)
+local function filterMods(displayList, modList, query)
 	wipeTable(displayList)
-	local searchStr = controls.search.buf:lower():gsub("^[%s]+", ""):gsub("[%s]+$", "")
+	local searchStr = query:lower():gsub("^[%s]+", ""):gsub("[%s]+$", "")
 
 	if #searchStr == 0 then
 		for _, mod in ipairs(modList) do
@@ -152,7 +152,10 @@ local function updateDisplayList(controls, displayList, modList)
 			return sortAlphabeticallyIgnoringValues(a, b)
 		end)
 	end
+end
 
+local function updateDisplayList(controls, displayList, modList)
+	filterMods(displayList, modList, controls.search.buf)
 	if #displayList == 0 then
 		t_insert(displayList, { text = NO_MATCH_TEXT })
 	end
@@ -162,9 +165,7 @@ local function updateDisplayList(controls, displayList, modList)
 		controls.listControl.controls.scrollBarV.offset = 0
 	end
 end
----@param configTab ConfigTab
----@param blockData table
-function M.OpenAddModPopup(configTab, blockData)
+local function supportedModifiers(configTab)
 	local bData = configTab.build.data
 	local tree = configTab.build.treeTab.specList[configTab.build.treeTab.activeSpec].tree
 	local modSet = {}
@@ -239,11 +240,34 @@ function M.OpenAddModPopup(configTab, blockData)
 	end
 
 	table.sort(supportedList, sortAlphabeticallyIgnoringValues)
+	return supportedList
+end
+
+function M.Search(configTab, query, limit)
+	local matches = {}
+	filterMods(matches, supportedModifiers(configTab), query)
+	local rows = setmetatable({}, { __jsontype = "array" })
+	for i = 1, math.min(limit, #matches) do
+		local mod = matches[i]
+		rows[i] = { text = mod.text, display = mod.displayText }
+	end
+	return rows
+end
+
+---@param configTab ConfigTab
+---@param blockData table
+function M.OpenAddModPopup(configTab, blockData)
+	local function popupWidth() return math.min(720, math.max(160, main.screenW - 24)) end
+	local function popupHeight() return math.min(566, math.max(160, main.screenH - 32)) end
+	local function searchY() return popupHeight() - 84 end
+	local supportedList = supportedModifiers(configTab)
 	local displayList = {}
 	local controls = {}
 
 
-	controls.listControl = new("ListControl"):ListControl({ "TOPLEFT", nil, "TOPLEFT" }, { 10, 20, 700, 454 }, gameText.readingSize(16), "VERTICAL", false, displayList)
+	controls.listControl = new("ListControl"):ListControl({ "TOPLEFT", nil, "TOPLEFT" },
+		{ 10, 20, function() return popupWidth() - 20 end, function() return searchY() - 28 end },
+		gameText.readingSize(16), "VERTICAL", false, displayList)
 	controls.listControl.fitLabel = gameText.fitLabel
 	controls.listControl.forceTooltip = true
 	controls.listControl.font = "VAR"
@@ -274,8 +298,9 @@ function M.OpenAddModPopup(configTab, blockData)
 		end
 	end
 
-	controls.searchLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 65, 482, 0, 16 }, ui("^7Search:"))
-	controls.search = new("EditControl"):EditControl({ "TOPLEFT", nil, "TOPLEFT" }, { 70, 482, 640, 18 }, "", nil, "%c", 100, function()
+	controls.searchLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 65, searchY, 0, 16 }, ui("^7Search:"))
+	controls.search = new("EditControl"):EditControl({ "TOPLEFT", nil, "TOPLEFT" },
+		{ 70, searchY, function() return popupWidth() - 80 end, 18 }, "", nil, "%c", 100, function()
 		updateDisplayList(controls, displayList, supportedList)
 	end, nil, nil, true)
 	controls.search.controls.buttonClear.shown = function()
@@ -322,9 +347,7 @@ A mod being supported does not necessarily mean that it will be included in calc
 		main:ClosePopup()
 	end)
 
-	local popupHeight = controls.search.y + controls.search.height + helpSize - controls.whatDoesItDo.y - controls.close.y + controls.close.height + 8
-
-	main:OpenPopup(720, popupHeight, ui("Mod Browser"), controls, "save", "search", "close")
+	main:OpenPopup(popupWidth, popupHeight, ui("Mod Browser"), controls, "save", "search", "close")
 end
 
 return M

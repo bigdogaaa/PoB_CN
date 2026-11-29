@@ -1,5 +1,24 @@
 -- PoB display fragments that have no equivalent single line in the client.
 local lines = {
+	["Bleeding inflicted by this Skill deals Damage #% Faster"] = "该技能施加的流血造成伤害的速度加快 {1}%",
+	["Damaging Ailments inflicted with Supported Skills deal damage #% Faster"] = "被辅助技能施加的伤害型异常状态造成伤害的速度加快 {1}%",
+	["Supported Skills deal #% increased Spell Damage"] = "被辅助技能的法术伤害提高 {1}%",
+	["If you've Impaled an Enemy Recently, you and Allies within # metres have # to Armour"] = "若你近期穿刺过敌人，则你和 {1} 米内的友军获得 {2} 护甲",
+	["While you have at least # Ghastly Eye Jewels socketed: Unholy Might you grant also causes target's Damage to Penetrate #% Chaos Resistance Unholy Might you grant also applies #% Increased Effect of Withered"] = "插有至少 {1} 个苍白之凝珠宝时，你赋予的不洁之力还会使目标的伤害穿透 {2}% 混沌抗性，并使凋零效果提高 {3}%",
+	["While you have at least # Hypnotic Eye Jewels socketed: Arcane Surge also grants #% of Damage taken Recouped as Mana to you Arcane Surge also grants #% increased Mana Cost Efficiency to you"] = "插有至少 {1} 个安睡之凝珠宝时，秘术增强还使你将承受伤害的 {2}% 吸纳为魔力，并使魔力消耗效率提高 {3}%",
+	["While you have at least # Murderous Eye Jewels socketed: Intimidate you inflict applies an extra #% increased Attack Damage taken Intimidate you inflict causes targets to deal #% less Damage"] = "插有至少 {1} 个极恶之凝珠宝时，你施加的威吓使目标受到的攻击伤害额外提高 {2}%，且造成的总伤害额外降低 {3}%",
+	["While you have at least # Searching Eye Jewels socketed: Targets affected by Maim you inflict cannot deal Critical Strikes Maim you inflict causes Hits against the target to have #% more Critical Strike Chance"] = "插有至少 {1} 个锐利之凝珠宝时，被你瘫痪的目标无法造成暴击，对其击中的总暴击率额外提高 {2}%",
+	["#% chance when you pay a Skill's Cost to gain that much Mana"] = "支付技能消耗时有 {1}% 的几率获得等量魔力",
+	["#% chance to Maim on Hit"] = "击中时有 {1}% 的几率瘫痪敌人",
+	["Gain # Endurance, Frenzy or Power Charges every # seconds"] = "每 {2} 秒获得 {1} 个耐力球、狂怒球或暴击球",
+	["Gain # Charges when you are Hit by an Enemy"] = "被敌人击中时获得 {1} 点充能",
+	["Inflict Brittle on Enemies when you Block their Damage"] = "格挡敌人的伤害时使其脆弱",
+	["Sap Enemies when you Block their Damage"] = "格挡敌人的伤害时使其精疲力尽",
+	["Scorch Enemies when you Block their Damage"] = "格挡敌人的伤害时灼烧敌人",
+	["Spend Energy Shield before Mana for Costs of Socketed Skills"] = "插槽内技能优先消耗能量护盾，其次消耗魔力",
+	["Taunts nearby Enemies on use"] = "使用时嘲讽周围敌人",
+	["Trap Skills have #% increased Skill Effect Duration"] = "陷阱技能的技能效果持续时间延长 {1}%",
+	["Trigger Level # Flame Dash when you use a Socketed Skill"] = "使用插槽内技能时触发 {1} 级烈焰冲刺",
 	["Corrupted"] = "已腐化",
 	["This item can be anointed by Cassia"] = "卡西娅可以为此物品涂油",
 	["Passives affected are Conquered by the Abyssal"] = "受影响的天赋被深渊征服",
@@ -148,4 +167,8 @@ local function template(key, gem, passive)
 	end
 end
 
-return { lines = lines, template = template }
+return {
+	lines = lines,
+	template = template,
+	clusterSmallPassive = { en = "Added Small Passive Skills grant: ", zh = "增加的小天赋获得：" },
+}

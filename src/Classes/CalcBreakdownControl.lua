@@ -3,6 +3,8 @@
 -- Class: Calc Breakdown Control
 -- Calculation breakdown control used in the Calcs tab
 --
+local gameText = require("Modules.Localization")
+local displayTerm = gameText.calcDetail
 local t_insert = table.insert
 local m_max = math.max
 local m_min = math.min
@@ -99,6 +101,7 @@ function CalcBreakdownClass:SetBreakdownData(displayData, pinned, forceActor)
 		if section.type == "TEXT" then
 			section.width = 0
 			for _, line in ipairs(section.lines) do
+				line = displayTerm(line)
 				local _, num = string.gsub(line, "%d%d%d%d", "") -- count how many commas will be added
 				if main.showThousandsSeparators and num > 0 then
 					section.width = m_max(section.width, DrawStringWidth(section.textSize, "VAR", line) + 8 + (4 * num))
@@ -115,9 +118,9 @@ function CalcBreakdownClass:SetBreakdownData(displayData, pinned, forceActor)
 					if row[col.key] then
 						local _, num = string.gsub(row[col.key], "%d%d%d%d", "") -- count how many commas will be added
 						if main.showThousandsSeparators and num > 0 then
-							col.width = m_max(col.width or 0, DrawStringWidth(16, "VAR", col.label) + 6, DrawStringWidth(12, "VAR", row[col.key]) + 6 + (4 * num))
+							col.width = m_max(col.width or 0, DrawStringWidth(16, "VAR", displayTerm(col.label)) + 6, DrawStringWidth(12, "VAR", displayTerm(tostring(row[col.key]))) + 6 + (4 * num))
 						else 
-							col.width = m_max(col.width or 0, DrawStringWidth(16, "VAR", col.label) + 6, DrawStringWidth(12, "VAR", row[col.key]) + 6)
+							col.width = m_max(col.width or 0, DrawStringWidth(16, "VAR", displayTerm(col.label)) + 6, DrawStringWidth(12, "VAR", displayTerm(tostring(row[col.key]))) + 6)
 						end
 					end
 				end
@@ -127,11 +130,11 @@ function CalcBreakdownClass:SetBreakdownData(displayData, pinned, forceActor)
 			end
 			section.height = #section.rowList * 14 + 20
 			if section.label then
-				self.contentWidth = m_max(self.contentWidth, 6 + DrawStringWidth(16, "VAR", section.label..":"))
+				self.contentWidth = m_max(self.contentWidth, 6 + DrawStringWidth(16, "VAR", displayTerm(section.label)..":"))
 				section.height = section.height + 16
 			end
 			if section.footer then
-				self.contentWidth = m_max(self.contentWidth, 6 + DrawStringWidth(12, "VAR", section.footer))
+				self.contentWidth = m_max(self.contentWidth, 6 + DrawStringWidth(12, "VAR", displayTerm(section.footer)))
 				local _, lines = string.gsub(section.footer, "\n", "\n") -- counts newlines in the string
 				section.height = section.height + 12 * (lines + 1)
 			end
@@ -428,7 +431,7 @@ function CalcBreakdownClass:AddModSection(sectionData, modList)
 			local itemId = row.mod.source:match("Item:(%d+):.+")
 			local item = build.itemsTab.items[tonumber(itemId)]
 			if item then
-				row.sourceName = colorCodes[item.rarity]..item.name
+				row.sourceName = colorCodes[item.rarity]..gameText.item(item)
 				row.sourceNameTooltip = function(tooltip)
 					build.itemsTab:AddItemTooltip(tooltip, item, row.mod.sourceSlot)
 				end
@@ -440,14 +443,14 @@ function CalcBreakdownClass:AddModSection(sectionData, modList)
 			if nodeId then
 				local nodeIdNumber = tonumber(nodeId)
 				local node = build.spec.nodes[nodeIdNumber] or build.spec.tree.nodes[nodeIdNumber] or build.latestTree.nodes[nodeIdNumber]
-				row.sourceName = node.dn
+				row.sourceName = gameText.passive(node.dn)
 				row.sourceNameNode = node
 			elseif textNodeId then
 				row.sourceName = build.spec.tree.tattoo.idMap[textNodeId]
 				if not row.sourceName then
 					for _, node in pairs(build.spec.tree.legion.nodes) do
 						if node.id == textNodeId then
-							row.sourceName = node.dn
+							row.sourceName = gameText.passive(node.dn)
 							break
 						end
 					end
@@ -455,7 +458,7 @@ function CalcBreakdownClass:AddModSection(sectionData, modList)
 			end
 		elseif sourceType == "Skill" then
 			-- Extract skill name
-			row.sourceName = build.data.skills[row.mod.source:match("Skill:(.+)")].name
+			row.sourceName = gameText.gem(build.data.skills[row.mod.source:match("Skill:(.+)")].name)
 		elseif sourceType == "Pantheon" then
 			row.sourceName = row.mod.source:match("Pantheon:(.+)")
 		elseif sourceType == "Spectre" then
@@ -582,7 +585,7 @@ function CalcBreakdownClass:DrawBreakdownTable(viewPort, x, y, section)
 	local cursorX, cursorY = GetCursorPos()
 	if section.label then
 		-- Draw table label if able
-		DrawString(x + 2, y, "LEFT", 16, "VAR", "^7"..section.label..":")
+		DrawString(x + 2, y, "LEFT", 16, "VAR", "^7"..displayTerm(section.label)..":")
 		y = y + 16
 	end
 	local colX = x + 4
@@ -596,7 +599,7 @@ function CalcBreakdownClass:DrawBreakdownTable(viewPort, x, y, section)
 				DrawImage(nil, colX - 2, y, 1, section.height - (section.label and 16 or 0) - (section.footer and 12 or 0))
 			end
 			SetDrawColor(1, 1, 1)
-			DrawString(colX, y + 2, "LEFT", 16, "VAR", col.label)
+			DrawString(colX, y + 2, "LEFT", 16, "VAR", displayTerm(col.label))
 			colX = colX + col.width
 		end
 	end
@@ -612,11 +615,11 @@ function CalcBreakdownClass:DrawBreakdownTable(viewPort, x, y, section)
 				local _, notes = string.gsub(row[col.key], " to ", " ") -- counts " to " in the string
 				local _, paren = string.gsub(row[col.key], "%b()", " ") -- counts parenthesis in the string
 				if (alpha == 0 or notes > 0 or paren > 0) and col.right then
-					DrawString(col.x + col.width - 4, rowY + 1, "RIGHT_X", 12, "VAR", "^7"..formatNumSep(tostring(row[col.key])))
+					DrawString(col.x + col.width - 4, rowY + 1, "RIGHT_X", 12, "VAR", "^7"..formatNumSep(displayTerm(tostring(row[col.key]))))
 				elseif (alpha == 0 or notes > 0 or paren > 0) then
-					DrawString(col.x, rowY + 1, "LEFT", 12, "VAR", "^7"..formatNumSep(tostring(row[col.key])))
+					DrawString(col.x, rowY + 1, "LEFT", 12, "VAR", "^7"..formatNumSep(displayTerm(tostring(row[col.key]))))
 				else
-					DrawString(col.x, rowY + 1, "LEFT", 12, "VAR", "^7"..tostring(row[col.key]))
+					DrawString(col.x, rowY + 1, "LEFT", 12, "VAR", "^7"..displayTerm(tostring(row[col.key])))
 				end
 				local ttFunc = row[col.key.."Tooltip"]
 				local ttNode = row[col.key.."Node"]
@@ -658,7 +661,7 @@ function CalcBreakdownClass:DrawBreakdownTable(viewPort, x, y, section)
 	end
 	if section.footer then
 		-- Draw table footer if able
-		DrawString(x + 2, rowY, "LEFT", 12, "VAR", "^7"..section.footer)
+		DrawString(x + 2, rowY, "LEFT", 12, "VAR", "^7"..displayTerm(section.footer))
 	end
 end
 
@@ -748,7 +751,7 @@ function CalcBreakdownClass:Draw(viewPort)
 			for i, line in ipairs(section.lines) do
 				SetDrawColor(1, 1, 1)
 				local _, dec = string.gsub(line, "%.%d%d.", " ") -- counts decimals with 2 or more digits
-				DrawString(x + 4, lineY, "LEFT", section.textSize, "VAR", formatNumSep(line))
+				DrawString(x + 4, lineY, "LEFT", section.textSize, "VAR", formatNumSep(displayTerm(line)))
 				lineY = lineY + section.textSize
 			end
 		elseif section.type == "TABLE" then

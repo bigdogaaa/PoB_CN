@@ -61,10 +61,10 @@ function PartyTabClass:PartyTab(build)
 		bufferHeightRight = 434,
 	}
 
-	local notesDesc = [[^7To import a build it must be exported with "Export support" enabled in the import/export tab
+	local notesDesc = ui([[^7To import a build it must be exported with "Export support" enabled in the import/export tab
 	Auras with the highest effect will take priority, your curses will take priority over a support's
 	
-	All of these effects can be found in the Calcs tab]]
+	All of these effects can be found in the Calcs tab]])
 	
 	self.controls.notesDesc = new("LabelControl"):LabelControl({"TOPLEFT",self,"TOPLEFT"}, {8, 8, 150, theme.stringHeight}, notesDesc)
 	self.controls.notesDesc.width = function()
@@ -299,6 +299,7 @@ function PartyTabClass:PartyTab(build)
 		return self.importCodeDetail or ""
 	end
 	self.controls.importCodeDestination = new("DropDownControl"):DropDownControl({"TOPLEFT",self.controls.importCodeIn,"BOTTOMLEFT"}, {0, 4, 160, theme.buttonHeight}, partyDestinations)
+	self.controls.importCodeDestination.displayText = ui
 	self.controls.importCodeDestination.tooltipText = "Destination for Import/clear\nCurrently Links Skills do not export"
 	self.controls.importCodeGo = new("ButtonControl"):ButtonControl({"LEFT",self.controls.importCodeDestination,"RIGHT"}, {8, 0, 160, theme.buttonHeight}, ui("Import"), function()
 		local importCodeFetching = false
@@ -329,7 +330,7 @@ function PartyTabClass:PartyTab(build)
 		end
 	end
 	self.controls.appendNotReplace = new("CheckBoxControl"):CheckBoxControl({"LEFT",self.controls.importCodeGo,"RIGHT"}, {60, 0, theme.buttonHeight}, ui("Append"), function(state)
-	end, "This sets the import button to append to the current party lists instead of replacing them (curses will still replace)", false)
+	end, ui("This sets the import button to append to the current party lists instead of replacing them (curses will still replace)"), false)
 	self.controls.appendNotReplace.x = function()
 		return (self.width > theme.widthThreshold1) and 60 or (-276)
 	end
@@ -346,7 +347,7 @@ function PartyTabClass:PartyTab(build)
 	self.controls.clear.tooltipText = ui("^7Clears all the party tab imported data")
 	
 	self.controls.ShowAdvanceTools = new("CheckBoxControl"):CheckBoxControl({"TOPLEFT",self.controls.importCodeDestination,"BOTTOMLEFT"}, {140, 4, theme.buttonHeight}, ui("^7Show Advanced Info"), function(state)
-	end, "This shows the advanced info like what stats each aura/curse etc are adding, as well as enables the ability to edit them without a re-export\nDo not edit any boxes unless you know what you are doing, use copy/paste or import instead", false)
+	end, ui("This shows the advanced info like what stats each aura/curse etc are adding, as well as enables the ability to edit them without a re-export") .. "\n" .. ui("Do not edit any boxes unless you know what you are doing, use copy/paste or import instead"), false)
 	self.controls.ShowAdvanceTools.y = function()
 		return (self.width > theme.widthThreshold1) and 4 or 28
 	end

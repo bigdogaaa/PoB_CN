@@ -127,11 +127,15 @@ end
 
 -- Chinese sentences can wrap between glyphs without an intervening space.
 -- Keep Latin words together and carry an inline colour across a line break.
+local closing = { ["，"] = true, ["。"] = true, ["："] = true, ["、"] = true,
+	["！"] = true, ["？"] = true, ["；"] = true, ["）"] = true, ["」"] = true,
+	["】"] = true, ["》"] = true, ["”"] = true, ["’"] = true }
 return function(text, height, width, lines)
 	if not needsAtlas(text) then return false end
 	local current, used, colour = "", 0, ""
-	local function append(token, advance)
-		if used > 0 and used + advance > width then
+	local function append(token, advance, following)
+		local reserve = math.min(following or 0, math.max(0, width - advance))
+		if used > 0 and used + advance + reserve > width then
 			lines[#lines + 1] = current
 			current, used = colour, 0
 		end
@@ -142,7 +146,12 @@ return function(text, height, width, lines)
 			colour = escape
 			current = current .. colour
 		elseif index then
-			append(text:sub(pos, pos + 2), height)
+			local following = 0
+			for nextPos = pos + 3, #text, 3 do
+				if not closing[text:sub(nextPos, nextPos + 2)] then break end
+				following = following + height
+			end
+			append(text:sub(pos, pos + 2), height, following)
 		else
 			for token in str:gmatch("%s*%S+%s*") do
 				local advance = nativeWidth(height, "VAR", token)

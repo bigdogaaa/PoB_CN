@@ -101,7 +101,7 @@ function ItemDBClass:LoadLeaguesAndTypes()
 	self.leaguesAndTypesLoaded = true
 end
 
-function ItemDBClass:DoesItemMatchFilters(item)
+function ItemDBClass:DoesItemMatchFilters(item, query)
 	if self.controls.slot.selIndex > 1 then
 		local primarySlot = item:GetPrimarySlot()
 		if primarySlot ~= self.slotList[self.controls.slot.selIndex] and primarySlot:gsub(" %d","") ~= self.slotList[self.controls.slot.selIndex] then
@@ -157,11 +157,12 @@ function ItemDBClass:DoesItemMatchFilters(item)
 			return false
 		end
 	end
-	local searchStr = self.controls.search.buf:lower():gsub("[%-%.%+%[%]%$%^%%%?%*]", "%%%0")
+	query = query or self.controls.search.buf
+	local searchStr = query:lower():gsub("[%-%.%+%[%]%$%^%%%?%*]", "%%%0")
 	if searchStr:match("%S") then
-		local chinese = gameText.search and gameText.search.isChinese(self.controls.search.buf)
+		local chinese = gameText.search and gameText.search.isChinese(query)
 		local function matches(label)
-			if chinese then return gameText.search.matches(self.controls.search.buf, label) end
+			if chinese then return gameText.search.matches(query, label) end
 			local err, result = PCall(string.matchOrPattern, label, searchStr)
 			return not err and result
 		end
@@ -239,7 +240,7 @@ function ItemDBClass:BuildSortOrder()
 	for id, stat in ipairs(data.powerStatList) do
 		if not stat.ignoreForItems then
 			t_insert(self.sortDropList, {
-				label="Sort by "..stat.label,
+				label=ui("Sort by %s"):format(ui(stat.label)),
 				sortMode=stat.itemField or stat.stat,
 				itemField=stat.itemField,
 				stat=stat.stat,

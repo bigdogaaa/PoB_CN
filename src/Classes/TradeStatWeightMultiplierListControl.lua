@@ -1,3 +1,4 @@
+local displayUi = require("Modules.Localization").ui
 -- Path of Building
 --
 -- Class: Trade Stat Weight Multiplier List Control
@@ -29,7 +30,7 @@ end
 function TradeStatWeightMultiplierListControlClass:AddValueTooltip(tooltip, index, data)
 	tooltip:Clear()
 	if not self.noTooltip then
-		tooltip:AddLine(16, "^7Click to modify this stats weight multiplier.")
+		tooltip:AddLine(16, displayUi("^7Click to modify this stats weight multiplier."))
 	end
 end
 

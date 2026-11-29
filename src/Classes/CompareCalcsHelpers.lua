@@ -1,3 +1,4 @@
+local displayUi = require("Modules.Localization").ui
 -- Path of Building
 --
 -- Module: Compare Calcs Helpers
@@ -264,7 +265,7 @@ function M.DrawCalcsTooltip(tooltip, primaryBuild, primaryLabel, colData, rowLab
 							end
 							return false
 						end)
-						tooltip:AddLine(12, "^x808080  Common:")
+						tooltip:AddLine(12, displayUi("^x808080  Common:"))
 						for _, pair in ipairs(common) do
 							local pVal, sourceType, sourceName, modName = M.FormatModRow(pair[1], sectionData, primaryBuild)
 							local cVal = M.FormatModRow(pair[2], sectionData, compareEntry)

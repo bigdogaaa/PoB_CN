@@ -15,7 +15,7 @@ local SharedItemSetListClass = newClass("SharedItemSetListControl", "ListControl
 function SharedItemSetListClass:SharedItemSetListControl(anchor, rect, itemsTab)
 	self:ListControl(anchor, rect, 16, "VERTICAL", true, main.sharedItemSetList)
 	self.itemsTab = itemsTab
-	self.defaultText = "^x7F7F7FThis is a list of item sets that will be shared\nbetween all of your builds.\nYou can add sets to this list by dragging them\nfrom the build's set list."
+	self.defaultText = ui("^x7F7F7FThis is a list of item sets that will be shared\nbetween all of your builds.\nYou can add sets to this list by dragging them\nfrom the build's set list.")
 	self.controls.delete = new("ButtonControl"):ButtonControl({"BOTTOMLEFT",self,"TOP"}, {2, -4, 60, 18}, ui("Delete"), function()
 		self:OnSelDelete(self.selIndex, self.selValue)
 	end)
@@ -51,7 +51,8 @@ end
 
 function SharedItemSetListClass:GetRowValue(column, index, sharedItemSet)
 	if column == 1 then
-		return sharedItemSet.title or "Default"
+		local title = sharedItemSet.title or "Default"
+		return title == "Default" and ui(title) or title
 	end
 end
 

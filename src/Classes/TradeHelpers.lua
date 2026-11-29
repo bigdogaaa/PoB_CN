@@ -4,6 +4,8 @@
 -- Stateless trade mod lookup/matching and item display helper functions
 --
 local m_floor = math.floor
+local gameText = require("Modules.Localization")
+local ui = gameText.ui
 
 -- The stat description data is big and is only needed once a trade lookup actually runs,
 -- so it and its precalculated patterns are built lazily
@@ -442,16 +444,16 @@ end
 --- @param cItem table
 function M.getSlotDiffLabel(pItem, cItem)
 	if not pItem and not cItem then
-		return "^8(both empty)"
+		return "^8" .. ui("(both empty)")
 	end
 	if pItem and cItem and pItem.name == cItem.name then
-		return colorCodes.POSITIVE .. "(match)"
+		return colorCodes.POSITIVE .. ui("(match)")
 	elseif not pItem then
-		return colorCodes.NEGATIVE .. "(missing)"
+		return colorCodes.NEGATIVE .. ui("(missing)")
 	elseif not cItem then
-		return colorCodes.TIP .. "(extra)"
+		return colorCodes.TIP .. ui("(extra)")
 	else
-		return colorCodes.WARNING .. "(different)"
+		return colorCodes.WARNING .. ui("(different)")
 	end
 end
 
@@ -488,7 +490,7 @@ function M.drawCopyButtons(cursorX, cursorY, btnStartX, btnY, slotMissing, copyB
 		DrawImage(nil, x + 1, btnY + 1, w - 2, btnH - 2)
 		-- Label
 		SetDrawColor(1, 1, 1)
-		DrawString(x + w / 2, btnY + 1, "CENTER_X", 14, "VAR", label)
+		DrawString(x + w / 2, btnY + 1, "CENTER_X", 14, "VAR", ui(label))
 	end
 
 	-- "Buy" button
@@ -505,7 +507,7 @@ function M.drawCopyButtons(cursorX, cursorY, btnStartX, btnY, slotMissing, copyB
 	if slotMissing then
 		-- Show "Missing slot" label instead of Equip button
 		SetDrawColor(1, 1, 1)
-		DrawString(btn2X + equipW / 2, btnY + 1, "CENTER_X", 14, "VAR", "^xBBBBBBMissing slot")
+		DrawString(btn2X + equipW / 2, btnY + 1, "CENTER_X", 14, "VAR", "^xBBBBBB" .. ui("Missing slot"))
 		b2Hover = false
 	else
 		-- "Equip" button
@@ -547,8 +549,8 @@ function M.drawCompactSlotRow(drawY, slotLabel, pItem, cItem,
 	copyBtnW, copyBtnH, buyBtnW, equipBtnW, xOffset, shouldUnderlineLabel)
 
 	xOffset = xOffset or 0
-	local pName = pItem and pItem.name or "(empty)"
-	local cName = cItem and cItem.name or "(empty)"
+	local pName = pItem and gameText.item(pItem) or ui("(empty)")
+	local cName = cItem and gameText.item(cItem) or ui("(empty)")
 	if pWarn and pWarn ~= "" then pName = pName .. pWarn end
 	if cWarn and cWarn ~= "" then cName = cName .. cWarn end
 	local pColor = M.getRarityColor(pItem)

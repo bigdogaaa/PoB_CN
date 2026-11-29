@@ -37,7 +37,7 @@ local SkillListClass = newClass("SkillListControl", "ListControl")
 function SkillListClass:SkillListControl(anchor, rect, skillsTab)
 	self:ListControl(anchor, rect, 16, "VERTICAL", true, skillsTab.socketGroupList)
 	self.skillsTab = skillsTab
-	self.label = "^7Socket Groups:"
+	self.label = ui("^7Socket Groups:")
 	self.controls.delete = new("ButtonControl"):ButtonControl({"BOTTOMRIGHT",self,"TOPRIGHT"}, {0, -2, 60, 18}, ui("Delete"), function()
 		self:OnSelDelete(self.selIndex, self.selValue)
 	end)
@@ -92,7 +92,7 @@ function SkillListClass:GetRowValue(column, index, socketGroup)
 			label = label .. colorCodes.RELIC .. activeLabel
 		end
 		if socketGroup.includeInFullDPS then 
-			label = label .. colorCodes.CUSTOM .. " (FullDPS)"
+			label = label .. colorCodes.CUSTOM .. ui(" (FullDPS)")
 		end
 		
 		if not socketGroup.source then

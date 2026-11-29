@@ -45,7 +45,8 @@ function CustomModBlockClass:CustomModBlockControl(anchor, rect, configTab, bloc
 		configTab.build.buildFlag = true
 	end)
 
-	self.controls.titleEdit = new("EditControl"):EditControl({"LEFT", self.controls.deleteBtn, "RIGHT"}, {6, 0, 222, 18}, blockData.title or "", nil, nil, nil, function(buf)
+	local title = blockData.title or ""
+	self.controls.titleEdit = new("EditControl"):EditControl({"LEFT", self.controls.deleteBtn, "RIGHT"}, {6, 0, 222, 18}, title == "Default" and ui(title) or title, nil, nil, nil, function(buf)
 		blockData.title = buf
 		configTab:AddUndoState()
 		configTab:BuildModList()
@@ -172,6 +173,7 @@ function ConfigTabClass:ConfigTab(build)
 		self:AddUndoState()
 	end)
 	self.controls.setSelect.enableDroppedWidth = true
+	self.controls.setSelect.displayText = function(label) return label == "Default" and ui(label) or label end
 	self.controls.setSelect.enabled = function()
 		return #self.configSetOrderList > 1
 	end
@@ -180,12 +182,13 @@ function ConfigTabClass:ConfigTab(build)
 		self:OpenConfigSetManagePopup()
 	end)
 
-	self.controls.search = new("EditControl"):EditControl({ "TOPLEFT", self.controls.sectionAnchor, "TOPLEFT" }, { 8, 15, 360, 20 }, "", ui("Search"), "%c", 100, function()
+	local function searchWidth() return m_max(100, m_min(360, (self.width or 580) - 220)) end
+	self.controls.search = new("EditControl"):EditControl({ "TOPLEFT", self.controls.sectionAnchor, "TOPLEFT" }, { 8, 15, searchWidth, 20 }, "", ui("Search"), "%c", 100, function()
 		self:UpdateControls()
 	end, nil, nil, true)
 	self.controls.toggleConfigs = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.search, "RIGHT" }, { 10, 0, 200, 20 }, function()
 		-- dynamic text
-		return self.toggleConfigs and "Hide Ineligible Configurations" or "Show All Configurations"
+		return self.toggleConfigs and ui("Hide Ineligible Configurations") or ui("Show All Configurations")
 	end, function()
 		self.toggleConfigs = not self.toggleConfigs
 	end)
@@ -321,10 +324,8 @@ function ConfigTabClass:ConfigTab(build)
 				local options = {}
 				for index, option in ipairs(varData.list) do
 					options[index] = copyTable(option, true)
-					-- Map mod options append English aliases after a run of spaces.
-					local visible = option.label:match("^(.-)  +") or option.label
-					local label = displayTerm(visible)
-					if label ~= visible then
+					local label = locale.configChoice(option.label)
+					if label ~= option.label then
 						options[index].label = label
 						options[index].searchFilter = label .. " " .. (option.searchFilter or option.label)
 					end
@@ -385,7 +386,9 @@ function ConfigTabClass:ConfigTab(build)
 				for i, tooltipFunc in ipairs(tooltipFuncs) do
 					local curTooltipText = type(tooltipFunc) == "string" and tooltipFunc or tooltipFunc(self.modList, self.build)
 					if curTooltipText then
-						out = (out and out .. "\n" or "") .. displayTerm(curTooltipText)
+						local localized = tooltipFunc == varData.tooltip and locale.configHelp(varData.var, curTooltipText)
+							or displayTerm(curTooltipText)
+						out = (out and out .. "\n" or "") .. localized
 					end
 				end
 				return out
@@ -406,7 +409,8 @@ function ConfigTabClass:ConfigTab(build)
 					end
 				end))
 				t_insert(tooltipFuncs, listOrSingleIfTooltip(varData.ifNode, function(ifOption)
-					return "This option is specific to '"..self.build.spec.nodes[ifOption].dn.."'."
+					local node = self.build.spec.nodes[ifOption]
+					return ui("This option is specific to '%s'."):format(locale.passive(node.dn))
 				end))
 			end
 			if varData.ifOption then
@@ -826,8 +830,8 @@ function ConfigTabClass:ConfigTab(build)
 								-- we restore the previous state if the user
 								-- hasn't actually clicked
 								self.build.buildFlag = buildFlag
-								local prefix = (varData.type == "check") and "^7Toggling this" or "^7Selecting this"
-								self.build:AddStatComparesToTooltip(tooltip, self.calcBase, outputCache[key], prefix .. " option will give you:")
+								local heading = varData.type == "check" and "Toggling this option will give you:" or "Selecting this option will give you:"
+								self.build:AddStatComparesToTooltip(tooltip, self.calcBase, outputCache[key], "^7" .. ui(heading))
 								-- clear tooltip if it only has our separator
 								if #tooltip.lines == 1 then
 									tooltip:Clear()

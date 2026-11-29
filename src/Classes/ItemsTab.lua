@@ -90,6 +90,7 @@ local catalystQualityFormat = {
 }
 
 local flavourLookup = {}
+local flavourAliases = { ["Bound by Destiny"] = "Bound By Destiny", ["Doppelganger Guise"] = "Doppelgänger Guise", Mjolner = "Mjölner" }
 
 for _, entry in pairs(data.flavourText) do
 	if entry.name and entry.id and entry.text then
@@ -109,7 +110,7 @@ local function buildModSortList()
 	local sortStats = { }
 	for _, entry in ipairs(data.powerStatList) do
 		if entry.stat and not entry.ignoreForNodes then
-			t_insert(sortList, { label = ui(entry.label), stat = entry.stat })
+			t_insert(sortList, { label = gameText.itemMetric(entry.label), stat = entry.stat })
 			sortStats[entry.stat] = entry
 		end
 	end
@@ -144,6 +145,7 @@ function ItemsTabClass:ItemsTab(build)
 		self:AddUndoState()
 	end)
 	self.controls.setSelect.enableDroppedWidth = true
+	self.controls.setSelect.displayText = function(label) return label == "Default" and ui(label) or label end
 	self.controls.setSelect.enabled = function()
 		return #self.itemSetOrderList > 1
 	end
@@ -254,6 +256,7 @@ function ItemsTabClass:ItemsTab(build)
 	self.controls.specSelect.enabled = function()
 		return #self.controls.specSelect.list > 1
 	end
+	self.controls.specSelect.displayText = function(label) return label == "Default" and ui(label) or label end
 	prevSlot = self.controls.specSelect
 	self.controls.specButton = new("ButtonControl"):ButtonControl({"LEFT",prevSlot,"RIGHT"}, {4, 0, 90, 20}, ui("Manage..."), function()
 		self.build.treeTab:OpenSpecManagePopup()
@@ -359,7 +362,7 @@ function ItemsTabClass:ItemsTab(build)
 		self:EditDisplayItemText()
 	end)
 	self.controls.displayItemTip = new("LabelControl"):LabelControl({"TOPLEFT",self.controls.craftDisplayItem,"BOTTOMLEFT"}, {0, 8, 100, 16},
-[[^7Double-click an item from one of the lists,
+ui([[^7Double-click an item from one of the lists,
 or copy and paste an item from in game
 (hover over the item and Ctrl+C) to view or edit
 the item and add it to your build. You can
@@ -370,7 +373,7 @@ You can Control + Click an item to equip it, or
 drag it onto the slot.  This will also add it to
 your build if it's from the unique/template list.
 If there's 2 slots an item can go in,
-holding Shift will put it in the second.]])
+holding Shift will put it in the second.]]))
 	self.controls.sharedItemList = new("SharedItemListControl"):SharedItemListControl({"TOPLEFT",self.controls.craftDisplayItem, "BOTTOMLEFT"}, {0, 232, 340, 308}, self, true)
 
 	-- Display item
@@ -394,7 +397,7 @@ holding Shift will put it in the second.]])
 	end)
 
 	self.controls.displayItemBuySimilar = new("ButtonControl"):ButtonControl({ "LEFT", self.controls.removeDisplayItem, "RIGHT", true },
-		{ 8, 0, 100, 20 }, "Buy similar", function()
+		{ 8, 0, 100, 20 }, ui("Buy Similar"), function()
 			local itemSlot = self:GetComparisonSlotNameForItem(self.displayItem)
 			buySimilar.openPopup(self.displayItem, itemSlot, self.build)
 		end)
@@ -437,6 +440,7 @@ holding Shift will put it in the second.]])
 		self:UpdateDisplayItemRangeLines()
 	end)
 	self.controls.displayItemVersion.maxDroppedWidth = 1000
+	self.controls.displayItemVersion.displayText = gameText.itemVariant
 	self.controls.displayItemVersion.shown = function()
 		return self.displayItem and self.displayItem.usesVariantGroups
 			and self.displayItem.versionList and #self.displayItem.versionList > 1
@@ -495,6 +499,7 @@ holding Shift will put it in the second.]])
 		self.controls.displayItemAltVariant5,
 	}) do
 		local legacyShown = control.shown
+		control.displayText = gameText.itemVariant
 		control.shown = function(c)
 			return self.displayItem and (self.displayItem.usesVariantGroups and c.newVariantVisible
 				or not self.displayItem.usesVariantGroups and legacyShown())
@@ -652,12 +657,13 @@ holding Shift will put it in the second.]])
 	self.controls.displayItemSectionInfluence = new("Control"):Control({"TOPLEFT",self.controls.displayItemSectionEnchant,"BOTTOMLEFT"}, {0, 0, 0, function()
 		return self.displayItem and self.displayItem.canBeInfluenced and 28 or 0
 	end})
-	local influenceTipText = table.concat(main:WrapString("Selecting an influence here will also allow the modifier dropdowns to contain influenced mods.", 16, 140), "\n")
+	local influenceTipText = table.concat(main:WrapString(ui("Selecting an influence here will also allow the modifier dropdowns to contain influenced mods."), 16, 220), "\n")
 	self.controls.displayItemInfluence = new("DropDownControl"):DropDownControl({"TOPLEFT",self.controls.displayItemSectionInfluence,"TOPRIGHT"}, {0, 0, 100, 20}, influenceDisplayList, function(index, value)
 		local otherIndex = self.controls.displayItemInfluence2.selIndex
 		setDisplayItemInfluence({ index - 1, otherIndex - 1 })
 	end)
 	self.controls.displayItemInfluence.tooltipText = influenceTipText
+	self.controls.displayItemInfluence.displayText = ui
 	self.controls.displayItemInfluence.shown = function()
 		return self.displayItem and self.displayItem.canBeInfluenced
 	end
@@ -669,6 +675,7 @@ holding Shift will put it in the second.]])
 		return self.displayItem and self.displayItem.canBeInfluenced
 	end
 	self.controls.displayItemInfluence2.tooltipText = influenceTipText
+	self.controls.displayItemInfluence2.displayText = ui
 
 	-- Section: Item Quality
 	self.controls.displayItemSectionQuality = new("Control"):Control({"TOPLEFT",self.controls.displayItemSectionInfluence,"BOTTOMLEFT"}, {0, 0, 0, function()
@@ -727,6 +734,7 @@ holding Shift will put it in the second.]])
 	self.controls.displayItemCatalyst.shown = function()
 		return self.displayItem and (self.displayItem.crafted or self.displayItem.hasModTags) and (self.displayItem.base.type == "Amulet" or self.displayItem.base.type == "Ring" or self.displayItem.base.type == "Belt")
 	end
+	self.controls.displayItemCatalyst.displayText = gameText.itemCatalyst
 	self.controls.displayItemCatalystQualityEdit = new("EditControl"):EditControl({"LEFT",self.controls.displayItemCatalyst,"RIGHT"}, {2, 0, 60, 20}, nil, nil, "%D", 2, function(buf)
 		self.displayItem.catalystQuality = tonumber(buf)
 		if self.displayItem.crafted then
@@ -773,6 +781,7 @@ holding Shift will put it in the second.]])
 	self.controls.craftingSorting = new("DropDownControl"):DropDownControl({ "LEFT", self.controls.craftingSortingLabel, "RIGHT" }, { 4, 0, 200, 20 }, sortingOptions, function()
 		self:UpdateAffixControls()
 	end)
+	self.controls.craftingSorting.displayText = gameText.itemMetric
 
 	-- Section: Affix Selection
 	local maxModCount = 9
@@ -929,7 +938,7 @@ holding Shift will put it in the second.]])
 						tooltip:AddLine(16, "")
 						for i, line in ipairs(node.sd) do
 							if line ~= " " and (node.mods[i].extra or not node.mods[i].list) then
-								local line = colorCodes.UNSUPPORTED .. line
+								local line = colorCodes.UNSUPPORTED .. gameText.stat(line)
 								line = main.notSupportedModTooltips and (line .. main.notSupportedTooltipText) or line
 								tooltip:AddLine(16, line)
 							else
@@ -942,7 +951,7 @@ holding Shift will put it in the second.]])
 					if node.reminderText then
 						tooltip:AddSeparator(14)
 						for _, line in ipairs(node.reminderText) do
-							tooltip:AddLine(14, "^xA0A080"..line)
+							tooltip:AddLine(14, "^xA0A080"..gameText.description(line))
 						end
 					end
 
@@ -954,14 +963,14 @@ holding Shift will put it in the second.]])
 					local clusterInfo = self.build.data.clusterJewelInfoForNotable[notableName]
 					if clusterInfo then
 						tooltip:AddSeparator(14)
-						tooltip:AddLine(20, "^7"..notableName.." can appear on:")
+						tooltip:AddLine(20, ui("^7%s can appear on:"):format(gameText.passive(notableName)))
 						local isFirstSize = true
 						for size, v in pairs(clusterInfo.size) do
-							tooltip:AddLine(18, colorCodes.MAGIC..size..":")
+							tooltip:AddLine(18, colorCodes.MAGIC..ui(size .. ":"))
 							local sizeSkills = self.build.data.clusterJewels.jewels[size].skills
 							for i, type in ipairs(clusterInfo.jewelTypes) do
 								if sizeSkills[type] then
-									tooltip:AddLine(14, "^7    "..sizeSkills[type].name)
+									tooltip:AddLine(14, "^7    "..gameText.stat(sizeSkills[type].name))
 								end
 							end
 							if not isFirstSize then
@@ -1062,7 +1071,7 @@ holding Shift will put it in the second.]])
 	-- if the Add modifier button is not shown, take its place, otherwise move it to the right of it
 	self.controls.displayItemAddCrucible = new("ButtonControl"):ButtonControl({"TOPLEFT",self.controls.displayItemSectionCustom,"TOPLEFT"}, {function()
 		return (self.controls.displayItemAddCustom:IsShown() and 128) or 0
-	end, 0, 150, 20}, "Add Crucible mod...", function()
+	end, 0, 150, 20}, ui("Add Crucible mod..."), function()
 		self:AddCrucibleModifierToDisplayItem()
 	end)
 	self.controls.displayItemAddCrucible.shown = function()
@@ -1587,7 +1596,7 @@ function ItemsTabClass:Draw(viewPort, inputEvents)
 	for _, event in ipairs(inputEvents) do
 		if event.type == "KeyDown" then
 			if event.key == "v" and IsKeyDown("CTRL") then
-				local newItem = Paste()
+				local newItem = gameText.pasteText()
 				if newItem then
 					self:CreateDisplayItemFromRaw(newItem, true)
 				end
@@ -1844,7 +1853,7 @@ function ItemsTabClass:UpdateSockets()
 		self.lastSlot = self.slots["Leg"]
 	end
 	for index, nodeId in ipairs(activeSocketList) do
-		self.sockets[nodeId].label = "Socket #"..index
+		self.sockets[nodeId].label = ui("Socket #%d"):format(index)
 		self.lastSlot = self.sockets[nodeId]
 	end
 end
@@ -2119,6 +2128,10 @@ end
 -- Attempt to create a new item from the given item raw text and sets it as the new display item
 function ItemsTabClass:CreateDisplayItemFromRaw(itemRaw, normalise)
 	local newItem = new("Item"):Item(itemRaw)
+	if newItem.importError then
+		main:OpenMessagePopup(ui("Import Item"), newItem.importError)
+		return
+	end
 	if newItem.base then
 		if normalise then
 			self:CopyAnointsAndEldritchImplicits(newItem, main.migrateEldritchImplicits, false)
@@ -2188,7 +2201,7 @@ function ItemsTabClass:UpdateDisplayItemVariantControls()
 			end
 			if #list == 0 then
 				t_insert(list, {
-					label = "No available variants",
+					label = ui("No available variants"),
 				})
 			end
 			control.list = list
@@ -2883,7 +2896,7 @@ function ItemsTabClass:CraftItem()
 	controls.baseLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {50, 70, 0, 16}, ui("Base:"))
 	controls.base = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {55, 70, 200, 18}, self.build.data.itemBaseLists[self.build.data.itemBaseTypeList[controls.type.selIndex]])
 	controls.base.displayText = gameText.base
-	controls.type.displayText = ui
+	controls.type.displayText = gameText.itemCategory
 	controls.base.selIndex = self.lastCraftBaseSel or 1
 	controls.base.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
@@ -2913,7 +2926,7 @@ function ItemsTabClass:EditDisplayItemText(alsoAddItem)
 	local controls = { }
 	local function buildRaw()
 		local editBuf = controls.edit.buf
-		if editBuf:match("^Item Class: .*\nRarity: ") or editBuf:match("^Rarity: ") then
+		if editBuf:match("^Item Class: .*\nRarity: ") or editBuf:match("^Rarity: ") or gameText.isLocalizedItem(editBuf) then
 			return editBuf
 		else
 			return "Rarity: "..controls.rarity.list[controls.rarity.selIndex].rarity.."\n"..controls.edit.buf
@@ -2928,7 +2941,7 @@ function ItemsTabClass:EditDisplayItemText(alsoAddItem)
 		controls.rarity.selIndex = 3
 	end
 	controls.edit.font = "FIXED"
-	controls.edit.pasteFilter = sanitiseText
+	controls.edit.pasteFilter = function(raw) return sanitiseText(raw, gameText.preserveItemUnicode) end
 	controls.save = new("ButtonControl"):ButtonControl(nil, {-45, 470, 80, 20}, self.displayItem and ui("Save") or ui("Create"), function()
 		local id = self.displayItem and self.displayItem.id
 		self:CreateDisplayItemFromRaw(buildRaw(), not self.displayItem)
@@ -2947,6 +2960,8 @@ function ItemsTabClass:EditDisplayItemText(alsoAddItem)
 		local item = new("Item"):Item(buildRaw())
 		if item.base then
 			self:AddItemTooltip(tooltip, item, nil, true)
+		elseif item.importError then
+			tooltip:AddLine(14, item.importError)
 		else
 			tooltip:AddLine(14, ui("The item is invalid."))
 			tooltip:AddLine(14, ui("Check that the item's title and base name are in the correct format."))
@@ -3023,7 +3038,9 @@ function ItemsTabClass:EnchantDisplayItem(enchantSlot)
 		wipeTable(enchantmentList)
 		local list = haveSkills and enchantments[skillList[controls.skill and controls.skill.selIndex or 1]] or enchantments
 		for _, enchantment in ipairs(list[enchantmentSourceList[controls.enchantmentSource and controls.enchantmentSource.selIndex or 1].name]) do
-			t_insert(enchantmentList, { label = gameText.stat(enchantment), line = enchantment })
+			local lines = {}
+			for line in enchantment:gmatch("[^/]+") do lines[#lines + 1] = line end
+			t_insert(enchantmentList, { label = gameText.lines(lines), line = enchantment })
 		end
 		setDefaultSortOrder()
 	end
@@ -3253,11 +3270,12 @@ function ItemsTabClass:AppendAnointTooltip(tooltip, node, actionText)
 	if not actionText then
 		actionText = "Anointing"
 	end
+	actionText = ui(actionText)
 
 	local header
 	if node then
 		if self.build.spec.allocNodes[node.id] then
-			tooltip:AddLine(14, "^7"..actionText.." "..node.dn.." changes nothing because this node is already allocated on the tree.")
+			tooltip:AddLine(14, ui("^7%s %s changes nothing because this node is already allocated on the tree."):format(actionText, gameText.passive(node.dn)))
 			return
 		end
 
@@ -3265,15 +3283,15 @@ function ItemsTabClass:AppendAnointTooltip(tooltip, node, actionText)
 		if curAnoints and #curAnoints > 0 then
 			for _, curAnoint in ipairs(curAnoints) do
 				if curAnoint == node.dn then
-					tooltip:AddLine(14, "^7"..actionText.." "..node.dn.." changes nothing because this node is already anointed.")
+					tooltip:AddLine(14, ui("^7%s %s changes nothing because this node is already anointed."):format(actionText, gameText.passive(node.dn)))
 					return
 				end
 			end
 		end
 
-		header = "^7"..actionText.." "..node.dn.." will give you: "
+		header = ui("^7%s %s will give you: "):format(actionText, gameText.passive(node.dn))
 	else
-		header = "^7"..actionText.." nothing will give you: "
+		header = ui("^7%s nothing will give you: "):format(actionText)
 	end
 	local calcFunc = self.build.calcsTab:GetMiscCalculator()
 	local repSlotName = self.displayItem.base and self.displayItem.base.type or "Amulet"
@@ -3281,7 +3299,7 @@ function ItemsTabClass:AppendAnointTooltip(tooltip, node, actionText)
 	local outputNew = calcFunc({ repSlotName = repSlotName, repItem = self:anointItem(node) })
 	local numChanges = self.build:AddStatComparesToTooltip(tooltip, outputBase, outputNew, header)
 	if node and numChanges == 0 then
-		tooltip:AddLine(14, "^7"..actionText.." "..node.dn.." changes nothing.")
+		tooltip:AddLine(14, ui("^7%s %s changes nothing."):format(actionText, gameText.passive(node.dn)))
 	end
 end
 
@@ -3293,7 +3311,7 @@ function ItemsTabClass:AppendAddedNotableTooltip(tooltip, node)
 	local outputNew = calcFunc({ addNodes = { [node] = true } })
 	local numChanges = self.build:AddStatComparesToTooltip(tooltip, calcBase, outputNew, "^7Allocating "..node.dn.." will give you: ")
 	if numChanges == 0 then
-		tooltip:AddLine(14, "^7Allocating "..node.dn.." changes nothing.")
+		tooltip:AddLine(14, "^7"..ui("Allocating %s changes nothing."):format(gameText.passive(node.dn)))
 	end
 end
 
@@ -4214,7 +4232,7 @@ function ItemsTabClass:AddItemSetTooltip(tooltip, itemSet)
 		if not slot.nodeId then
 			local item = self.items[itemSet[slot.slotName].selItemId]
 			if item then
-				tooltip:AddLine(16, s_format("^7%s: %s%s", slot.label, colorCodes[item.rarity], item.name))
+				tooltip:AddLine(16, s_format("^7%s: %s%s", gameText.slot(slot.label), colorCodes[item.rarity], gameText.item(item)))
 			end
 		end
 	end
@@ -4292,6 +4310,20 @@ function ItemsTabClass:SetTooltipHeaderInfluence(tooltip, item)
 end
 
 function ItemsTabClass:FormatItemSource(text)
+	local localized = gameText.itemSource and gameText.itemSource(text)
+	if localized then return localized end
+	local item, material = text:match("^Upgrades to (.-) using (.+)$")
+	local template = "Upgrades to %s using %s"
+	if not item then
+		item, material = text:match("^Upgrades to (.-) via (.+)$")
+		template = "Upgrades to %s via %s"
+	end
+	local localizedTemplate = ui(template)
+	if item and material and localizedTemplate ~= template then
+		item = item:match("^%a+{([^}]+)}$") or item
+		material = material:match("^%a+{([^}]+)}$") or material
+		return s_format(localizedTemplate, gameText.itemSourceTerm(item), gameText.itemSourceTerm(material))
+	end
 	return text:gsub("unique{([^}]+)}",colorCodes.UNIQUE.."%1"..colorCodes.SOURCE)
 			   :gsub("normal{([^}]+)}",colorCodes.NORMAL.."%1"..colorCodes.SOURCE)
 			   :gsub("currency{([^}]+)}",colorCodes.CURRENCY.."%1"..colorCodes.SOURCE)
@@ -4466,14 +4498,14 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 	self:SetTooltipHeaderInfluence(tooltip, item)
 	-- Item name
 	if item.title then
-		tooltip:AddLine(fontSizeTitle, rarityCode..((item.rarity == "UNIQUE" or item.rarity == "RELIC") and gameText.base(item.title) or item.title), "FONTIN SC")
-		tooltip:AddLine(fontSizeTitle, rarityCode..gameText.base((item.baseName:gsub(" %(.+%)",""))),"FONTIN SC")
+		tooltip:AddLine(fontSizeTitle, rarityCode..((item.rarity == "UNIQUE" or item.rarity == "RELIC") and gameText.base(item.title) or gameText.itemTitle(item)), "FONTIN SC")
+		tooltip:AddLine(fontSizeTitle, rarityCode..gameText.itemBase(item),"FONTIN SC")
 	else
 		tooltip:AddLine(fontSizeTitle, rarityCode..gameText.item(item), "FONTIN SC")
 	end
 	for _, curInfluenceInfo in ipairs(influenceInfo) do
 		if item[curInfluenceInfo.key] and not main.showFlavourText then
-			tooltip:AddLine(fontSizeBig, curInfluenceInfo.color..curInfluenceInfo.display.." Item", "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, curInfluenceInfo.color..ui("%s Item"):format(ui(curInfluenceInfo.display)), "FONTIN SC")
 		end
 	end
 	if item.fractured and not main.showFlavourText then
@@ -4488,13 +4520,13 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 	if dbMode then
 		if item.usesVariantGroups then
 			if item.versionList and item.selectedVersion then
-				tooltip:AddLine(fontSizeBig, ui("^xFFFF30Version: ") .. item.versionList[item.selectedVersion], "FONTIN SC")
+				tooltip:AddLine(fontSizeBig, ui("^xFFFF30Version: ") .. gameText.itemVariant(item.versionList[item.selectedVersion]), "FONTIN SC")
 			end
 			local selectedVariants = { }
 			for groupId in pairsSortByKey(item.variantGroups) do
 				local variantId = item.variantGroupSelections[groupId]
 				if variantId and item:IsVariantGroupOptionEligible(groupId, variantId) then
-					t_insert(selectedVariants, item.variantList[variantId])
+					t_insert(selectedVariants, gameText.itemVariant(item.variantList[variantId]))
 				end
 			end
 			if #selectedVariants > 0 then
@@ -4502,13 +4534,13 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 			end
 		elseif item.variantList then
 			if #item.variantList == 1 then
-				tooltip:AddLine(fontSizeBig, ui("^xFFFF30Variant: ")..item.variantList[1], "FONTIN SC")
+				tooltip:AddLine(fontSizeBig, ui("^xFFFF30Variant: ")..gameText.itemVariant(item.variantList[1]), "FONTIN SC")
 			else
-				tooltip:AddLine(fontSizeBig, ui("^xFFFF30Variant: ")..item.variantList[item.variant].." ("..#item.variantList..ui(" variants)"), "FONTIN SC")
+				tooltip:AddLine(fontSizeBig, ui("^xFFFF30Variant: ")..gameText.itemVariant(item.variantList[item.variant])..s_format(ui(" (%d variants)"), #item.variantList), "FONTIN SC")
 			end
 		end
 		if item.league then
-			tooltip:AddLine(fontSizeBig, ui("^xFF5555Exclusive to: ")..item.league, "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, ui("^xFF5555Exclusive to: ")..gameText.itemLeague(item.league), "FONTIN SC")
 		end
 		if item.unreleased then
 			tooltip:AddLine(fontSizeBig, colorCodes.NEGATIVE..ui("Not yet available"), "FONTIN SC")
@@ -4654,7 +4686,7 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 			base.tags.viscera_head and "Head" or
 			base.tags.viscera_body and "Torso"
 		if visceraName then
-			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7F%s", visceraName), "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, s_format("^x7F7F7F%s", ui(visceraName)), "FONTIN SC")
 		end
 	elseif item.type == "Jewel" then
 		-- Jewel-specific info
@@ -4665,7 +4697,7 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 			tooltip:AddLine(fontSizeBig, ui("^x7F7F7FRequires Class ")..(self.build.spec.curClassName == item.classRestriction and colorCodes.POSITIVE or colorCodes.NEGATIVE)..ui(item.classRestriction), "FONTIN SC")
 		end
 		if item.jewelRadiusLabel then
-			tooltip:AddLine(fontSizeBig, ui("^x7F7F7FRadius: ^7")..item.jewelRadiusLabel, "FONTIN SC")
+			tooltip:AddLine(fontSizeBig, ui("^x7F7F7FRadius: ^7")..ui(item.jewelRadiusLabel), "FONTIN SC")
 		end
 		if item.jewelRadiusData and slot and item.jewelRadiusData[slot.nodeId] then
 			local radiusData = item.jewelRadiusData[slot.nodeId]
@@ -4715,18 +4747,22 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 	local localizedUnique = (item.rarity == "UNIQUE" or item.rarity == "RELIC") and gameText.identityStat
 	local blockSize = localizedUnique and gameText.hasUniqueBlocks(item.title)
 	for _, modList in ipairs{item.enchantModLines, item.scourgeModLines, item.implicitModLines, item.explicitModLines, item.crucibleModLines} do
+		local canJoinClientLines = gameText.uniqueBlock and (modList == item.enchantModLines or
+			(item.type == "Viscera" and modList == item.implicitModLines))
 		if modList[1] then
 			local index = 1
 			while index <= #modList do
 				local modLine = modList[index]
 				local variantCount = item:GetModLineVariantCount(modLine)
 				if variantCount > 0 then
-					local formatted, annotation = itemLib.formatModLine(modLine, dbMode, localizedUnique)
+					local formatted, annotation = itemLib.formatModLine(modLine, dbMode, gameText.resolveStat ~= nil)
 					if formatted then
 						local official
-						if blockSize and modList == item.explicitModLines then
+						local identitySize = modList == item.explicitModLines and blockSize
+						local joinSize = identitySize or (canJoinClientLines and modLine.extra and 2)
+						if joinSize then
 							local finish, _, blockAnnotation
-							official, finish, _, blockAnnotation = gameText.uniqueBlock(item.title, modList, index, blockSize, function(row)
+							official, finish, _, blockAnnotation = gameText.uniqueBlock(identitySize and item.title, modList, index, joinSize, function(row)
 								if row == modLine then return formatted, annotation end
 								if variantCount == item:GetModLineVariantCount(row) then
 									return itemLib.formatModLine(row, dbMode, true)
@@ -4795,62 +4831,52 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 
 	-- Show flavour text:
 	if (item.rarity == "UNIQUE" or item.rarity == "RELIC" or item.base.flavourText) and main.showFlavourText then
-		local flavour = nil
+		local flavour, flavourId, flavourBase
 		local flavourTable = nil
 
 		if item.base.flavourText then
 			flavour = item.base.flavourText
-		else
-			flavourTable = flavourLookup[item.title:gsub("^Foulborn%s+", "")]
+			flavourBase = item.baseName
+		elseif item.title then
+			local title = item.title:gsub("^Foulborn%s+", "")
+			flavourTable = flavourLookup[flavourAliases[title] or title]
 		end
 
 		if flavourTable then
 			if (item.title and item.title:match("Grand Spectrum")) then
 				local selectedFlavourId = nil
-				for _, lineEntry in ipairs(tooltip.lines or {}) do
-					local lineText = lineEntry.text or ""
-					if lineText:find("Power") then
-						selectedFlavourId = "UniqueJewel170"
-						break
-					elseif lineText:find("Endurance") then
-						selectedFlavourId = "UniqueJewel168"
-						break
-					elseif lineText:find("Frenzy") then
-						selectedFlavourId = "UniqueJewel169"
-						break
-					elseif lineText:find("Elemental Damage") then
-						selectedFlavourId = "UniqueJewel168"
-						break
-					elseif lineText:find("Elemental Ailments") then
-						selectedFlavourId = "UniqueJewel166"
-						break
-					elseif lineText:find("Elemental Resistances") or lineText:find("Armour") then
-						selectedFlavourId = "UniqueJewel76"
-						break
-					elseif lineText:find("Maximum Life") then
-						selectedFlavourId = "UniqueJewel165"
-						break
-					elseif lineText:find("Critical Strike Multiplier") then
-						selectedFlavourId = "UniqueJewel167"
-						break
-					elseif lineText:find("Critical Strike Chance") or lineText:find("Mana") then
-						selectedFlavourId = "UniqueJewel75"
-						break
+				local flavourByMod = {
+					{ "Power Charges", "UniqueJewel170" }, { "Endurance Charges", "UniqueJewel168" },
+					{ "Frenzy Charges", "UniqueJewel169" }, { "Elemental Damage", "UniqueJewel168" },
+					{ "Elemental Ailments", "UniqueJewel166" }, { "Elemental Resistances", "UniqueJewel76" },
+					{ "Armour", "UniqueJewel76" }, { "[Mm]aximum Life", "UniqueJewel165" },
+					{ "Critical Strike Multiplier", "UniqueJewel167" }, { "Critical Strike Chance", "UniqueJewel75" },
+					{ "Mana", "UniqueJewel75" },
+				}
+				for _, lineEntry in ipairs(item.explicitModLines) do
+					if item:CheckModLineVariant(lineEntry) then
+						for _, mapping in ipairs(flavourByMod) do
+							if lineEntry.line:find(mapping[1]) then
+								selectedFlavourId = mapping[2]
+								break
+							end
+						end
 					end
+					if selectedFlavourId then break end
 				end
 				if selectedFlavourId and flavourTable[selectedFlavourId] then
-					flavour = flavourTable[selectedFlavourId]
+					flavourId, flavour = selectedFlavourId, flavourTable[selectedFlavourId]
 				end
 			else
-				for _, text in pairs(flavourTable) do
-					flavour = text
+				for id, text in pairsSortByKey(flavourTable) do
+					flavourId, flavour = id, text
 					break
 				end
 			end
 		end
 
 		if flavour then
-			for _, line in ipairs(flavour) do
+			for _, line in ipairs(gameText.itemFlavour(flavourId, flavour, flavourBase)) do
 				tooltip:AddLine(fontSizeBig, colorCodes.UNIQUE .. line, "FONTIN SC ITALIC")
 			end
 			tooltip:AddSeparator(14)
@@ -4874,10 +4900,9 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 	end
 	if #itemSkills > 0 then
 		tooltip:AddSeparator(14)
-		tooltip:AddLine(14,
-			colorCodes.TIP ..
-			"Tip: Hold Shift to display a tooltip for the granted skill" ..
-			(#itemSkills > 1 and "s" or "") .. ".")
+		local hint = #itemSkills > 1 and "Tip: Hold Shift to display a tooltip for the granted skills."
+			or "Tip: Hold Shift to display a tooltip for the granted skill."
+		tooltip:AddLine(14, colorCodes.TIP .. ui(hint))
 		for i, itemSkill in ipairs(itemSkills) do
 			if not tooltip.childTooltips[i] then
 				tooltip.childTooltips[i] = new("Tooltip"):Tooltip()
@@ -4905,13 +4930,13 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 		end
 	end
 	-- Stat differences
-	local itemTabHint = self.build.viewMode == "ITEMS" and "" or " in the Items tab"
+	local itemTabHint = self.build.viewMode == "ITEMS" and "" or ui(" in the Items tab")
 	if not self.showStatDifferences then
 		tooltip:AddSeparator(14)
-		tooltip:AddLine(14, colorCodes.TIP.."Tip: Press Ctrl+D"..itemTabHint.." to enable the display of stat differences.")
+		tooltip:AddLine(14, colorCodes.TIP..s_format(ui("Tip: Press Ctrl+D%s to enable the display of stat differences."), itemTabHint))
 		return
 	elseif not (base.flask or base.tincture) then
-		tooltip:AddLine(14, colorCodes.TIP .. "Tip: Press Ctrl+D" .. itemTabHint .. " to disable the display of stat differences.")
+		tooltip:AddLine(14, colorCodes.TIP..s_format(ui("Tip: Press Ctrl+D%s to disable the display of stat differences."), itemTabHint))
 	end
 	self:AddItemStatDifferences(tooltip, item, base, slot)
 
@@ -5044,7 +5069,7 @@ function ItemsTabClass:AddItemStatDifferences(tooltip, item, base, slot)
 		end
 		local effectMod = 1 + (flaskData.effectInc + effectInc) / 100
 		if effectMod ~= 1 then
-			t_insert(stats, s_format("^8Flask effect modifier: ^7%+d%%", effectMod * 100 - 100))
+			t_insert(stats, s_format(ui("^8Flask effect modifier: ^7%+d%%"), effectMod * 100 - 100))
 		end
 		local usedInc = modDB:Sum("INC", nil, "FlaskChargesUsed")
 		if usedInc ~= 0 then
@@ -5053,7 +5078,7 @@ function ItemsTabClass:AddItemStatDifferences(tooltip, item, base, slot)
 		end
 		local gainMod = flaskData.gainMod * (1 + modDB:Sum("INC", nil, "FlaskChargesGained") / 100)
 		if gainMod ~= 1 then
-			t_insert(stats, s_format("^8Charge gain modifier: ^7%+d%%", gainMod * 100 - 100))
+			t_insert(stats, s_format(ui("^8Charge gain modifier: ^7%+d%%"), gainMod * 100 - 100))
 		end
 
 		-- charge generation
@@ -5120,9 +5145,9 @@ function ItemsTabClass:AddItemStatDifferences(tooltip, item, base, slot)
 					local averageChargesGenerated = (chargesGenerated + chargesGeneratedPerFlask) * flaskDuration
 					local averageChargesUsed = flaskChargesUsed * (100 - chanceToNotConsumeCharges) / 100
 					local percentageAvg = m_min(averageChargesGenerated / averageChargesUsed * 100, 100)
-					t_insert(stats, s_format("^8Flask uptime: ^7%d%%^8 average, ^7%d%%^8 minimum", percentageAvg, percentageMin))
+					t_insert(stats, s_format(ui("^8Flask uptime: ^7%d%%^8 average, ^7%d%%^8 minimum"), percentageAvg, percentageMin))
 				else
-					t_insert(stats, s_format("^8Flask uptime: ^7100%%^8"))
+					t_insert(stats, s_format(ui("^8Flask uptime: ^7100%%^8")))
 				end
 			end
 		end
@@ -5136,9 +5161,9 @@ function ItemsTabClass:AddItemStatDifferences(tooltip, item, base, slot)
 		local output = calcFunc({ toggleFlask = item })
 		local header
 		if self.build.calcsTab.mainEnv.flasks[item] then
-			header = "^7Deactivating this flask will give you:"
+			header = "^7" .. ui("Deactivating this flask will give you:")
 		else
-			header = "^7Activating this flask will give you:"
+			header = "^7" .. ui("Activating this flask will give you:")
 		end
 		self.build:AddStatComparesToTooltip(tooltip, calcBase, output, header)
 	elseif base.tincture then
@@ -5154,17 +5179,17 @@ function ItemsTabClass:AddItemStatDifferences(tooltip, item, base, slot)
 		end
 		local effectMod = (1 + (tinctureData.effectInc + effectInc) / 100) * (1 + (item.quality or 0) / 100)
 		if effectMod ~= 1 then
-			t_insert(stats, s_format("^8Tincture effect modifier: ^7%+d%%", effectMod * 100 - 100))
+			t_insert(stats, s_format(ui("^8Tincture effect modifier: ^7%+d%%"), effectMod * 100 - 100))
 		end
-		t_insert(stats, s_format("^8Mana Burn Inflicted Every Second: ^7%.2f", 1 / (tinctureData.manaBurn / (1 + modDB:Sum("INC", { actor = "player" }, "TinctureManaBurnRate") / 100) / (1 + modDB:Sum("MORE", { actor = "player" }, "TinctureManaBurnRate") / 100))))
+		t_insert(stats, s_format(ui("^8Mana Burn Inflicted Every Second: ^7%.2f"), 1 / (tinctureData.manaBurn / (1 + modDB:Sum("INC", { actor = "player" }, "TinctureManaBurnRate") / 100) / (1 + modDB:Sum("MORE", { actor = "player" }, "TinctureManaBurnRate") / 100))))
 		local TincturesNotInflictManaBurn = m_min(modDB:Sum("BASE", nil, "TincturesNotInflictManaBurn"), 100)
 		if TincturesNotInflictManaBurn ~= 0 then
-			t_insert(stats, s_format("^8Chance to not inflict Mana Burn: ^7%d%%", TincturesNotInflictManaBurn))
+			t_insert(stats, s_format(ui("^8Chance to not inflict Mana Burn: ^7%d%%"), TincturesNotInflictManaBurn))
 		end
-		t_insert(stats, s_format("^8Tincture Cooldown when deactivated: ^7%.2f^8 seconds", base.tincture.cooldown / (1 + (modDB:Sum("INC", { actor = "player" }, "TinctureCooldownRecovery") + tinctureData.cooldownInc) / 100)))
+		t_insert(stats, s_format(ui("^8Tincture Cooldown when deactivated: ^7%.2f^8 seconds"), base.tincture.cooldown / (1 + (modDB:Sum("INC", { actor = "player" }, "TinctureCooldownRecovery") + tinctureData.cooldownInc) / 100)))
 
 		if stats[1] then
-			tooltip:AddLine(14, "^7Effective tincture stats:")
+			tooltip:AddLine(14, "^7" .. ui("Effective tincture stats:"))
 			for _, stat in ipairs(stats) do
 				tooltip:AddLine(14, stat)
 			end
@@ -5172,9 +5197,9 @@ function ItemsTabClass:AddItemStatDifferences(tooltip, item, base, slot)
 		local output = calcFunc({ toggleTincture = item })
 		local header
 		if self.build.calcsTab.mainEnv.tinctures[item] then
-			header = "^7Deactivating this tincture will give you:"
+			header = "^7" .. ui("Deactivating this tincture will give you:")
 		else
-			header = "^7Activating this tincture will give you:"
+			header = "^7" .. ui("Activating this tincture will give you:")
 		end
 		self.build:AddStatComparesToTooltip(tooltip, calcBase, output, header)
 	else
@@ -5201,12 +5226,16 @@ function ItemsTabClass:AddItemStatDifferences(tooltip, item, base, slot)
 				selItem, output = getReplacedItemAndOutput(compareSlot)
 			end
 			local header
+			local label = gameText.slot(compareSlot.label or compareSlot.slotName)
 			if item == selItem then
-				header = "^7Removing this item from " .. compareSlot.label .. " will give you:"
+				header = "^7" .. s_format(ui("Removing this item from %s will give you:"), label)
 			else
-				header = string.format("^7Equipping this item in %s will give you:%s", compareSlot.label or compareSlot.slotName, selItem and "\n(replacing " .. colorCodes[selItem.rarity] .. selItem.name .. "^7)" or "")
+				header = "^7" .. s_format(ui("Equipping this item in %s will give you:"), label)
+				if selItem then
+					header = header .. "\n" .. s_format(ui("(replacing %s)"), colorCodes[selItem.rarity] .. gameText.item(selItem) .. "^7")
+				end
 			end
-			self.build:AddStatComparesToTooltip(tooltip, calcBase, output, header)
+			self.build:AddStatComparesToTooltip(tooltip, calcBase, output, header, nil, true)
 		end
 
 		-- if we have a specific slot to compare to, and the user has "Show

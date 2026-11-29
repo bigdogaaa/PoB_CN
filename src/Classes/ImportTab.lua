@@ -79,7 +79,7 @@ local function addOAuthControls(self)
 
 	self.controls.charImportStatusLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.sectionOauthCharImport, "TOPLEFT" },
 		{ labelSpacing, 14, 200, 16 }, function()
-			return "^7Character import status: " .. charImportStatus()
+			return ui("^7Character import status: %s"):format(ui(charImportStatus()))
 		end)
 
 	self.controls.logoutApiButton = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.charImportStatusLabel, "TOPRIGHT" },
@@ -325,7 +325,7 @@ local function addAccountNameControls(self)
 	self.charImportStatus = "Idle"
 	self.controls.siteCharImportStatusLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.sectionCharSiteImport, "TOPLEFT" },
 		{ 6, 14, 200, 16 }, function()
-		return "^7Character import status: " .. self.charImportStatus
+		return ui("^7Character import status: %s"):format(ui(self.charImportStatus))
 	end)
 
 	-- Stage: input account name
@@ -508,8 +508,8 @@ function ImportTabClass:ImportTab(build)
 	self.controls.enablePartyExportBuffs = new("CheckBoxControl"):CheckBoxControl({"LEFT",self.controls.generateCode,"RIGHT"}, {100, 0, 18}, ui("Export Support"), function(state)
 		self.build.partyTab.enableExportBuffs = state
 		self.build.buildFlag = true
-	end, "This is for party play, to export support character, it enables the exporting of auras, curses and modifiers to the enemy", false)
-	self.controls.generateCodeOut = new("EditControl"):EditControl({"TOPLEFT",self.controls.generateCodeLabel,"BOTTOMLEFT"}, {0, 8, 250, 20}, "", "Code", "%Z")
+	end, ui("This is for party play, to export support character, it enables the exporting of auras, curses and modifiers to the enemy"), false)
+	self.controls.generateCodeOut = new("EditControl"):EditControl({"TOPLEFT",self.controls.generateCodeLabel,"BOTTOMLEFT"}, {0, 8, 250, 20}, "", ui("Code"), "%Z")
 	self.controls.generateCodeOut.enabled = function()
 		return #self.controls.generateCodeOut.buf > 0
 	end

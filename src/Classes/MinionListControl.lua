@@ -3,7 +3,8 @@
 -- Class: Minion List
 -- Minion list control.
 --
-local ui = require("Modules.Localization").ui
+local locale = require("Modules.Localization")
+local ui = locale.ui
 local ipairs = ipairs
 local t_insert = table.insert
 local t_remove = table.remove
@@ -18,7 +19,7 @@ function MinionListClass:MinionListControl(anchor, rect, data, list, dest)
 	self.dest = dest
 	if dest then
 		self.dragTargetList = { dest }
-		self.label = "^7Available Spectres:"
+		self.label = ui("^7Available Spectres:")
 		self.controls.add = new("ButtonControl"):ButtonControl({"BOTTOMRIGHT",self,"TOPRIGHT"}, {0, -2, 60, 18}, ui("Add"), function()
 			self:AddSel()
 		end)
@@ -26,7 +27,7 @@ function MinionListClass:MinionListControl(anchor, rect, data, list, dest)
 			return self.selValue ~= nil and not isValueInArray(dest.list, self.selValue)
 		end
 	else
-		self.label = "^7Spectres in Build:"
+		self.label = ui("^7Spectres in Build:")
 		self.controls.delete = new("ButtonControl"):ButtonControl({"BOTTOMRIGHT",self,"TOPRIGHT"}, {0, -2, 60, 18}, ui("Remove"), function()
 			self:OnSelDelete(self.selIndex, self.selValue)
 		end)
@@ -46,7 +47,7 @@ end
 function MinionListClass:GetRowValue(column, index, minionId)
 	local minion = self.data.minions[minionId]
 	if column == 1 then
-		return minion.name
+		return locale.minion(minion.name, minionId)
 	end
 end
 
@@ -54,34 +55,34 @@ function MinionListClass:AddValueTooltip(tooltip, index, minionId)
 	if tooltip:CheckForUpdate(minionId) then
 		local minion = self.data.minions[minionId]
 		tooltip.center = true
-		tooltip:AddLine(20, "^7"..minion.name, "FONTIN SC")
+		tooltip:AddLine(20, "^7"..locale.minion(minion.name, minionId), "FONTIN SC")
 		tooltip.center = false
 		tooltip:AddSeparator(2)
-		tooltip:AddLine(14, s_format("^7Life Multiplier: x%.2f", minion.life))
+		tooltip:AddLine(14, s_format(ui("^7Life Multiplier: x%.2f"), minion.life))
 		if minion.energyShield then
-			tooltip:AddLine(14, s_format("^7Energy Shield: %d%% of base Life", minion.energyShield * 100))
+			tooltip:AddLine(14, s_format(ui("^7Energy Shield: %d%% of base Life"), minion.energyShield * 100))
 		end
 		if minion.armour then
-			tooltip:AddLine(14, s_format("^7Armour Multiplier: x%.2f", 1 + minion.armour))
+			tooltip:AddLine(14, s_format(ui("^7Armour Multiplier: x%.2f"), 1 + minion.armour))
 		end
 		if minion.evasion then
-			tooltip:AddLine(14, s_format("^7Evasion Multiplier: x%.2f", 1 + minion.evasion))
+			tooltip:AddLine(14, s_format(ui("^7Evasion Multiplier: x%.2f"), 1 + minion.evasion))
 		end
-		tooltip:AddLine(14, s_format("^7Resistances: %s%d ^7/ %s%d ^7/ %s%d ^7/ %s%d",
+		tooltip:AddLine(14, s_format(ui("^7Resistances: %s%d ^7/ %s%d ^7/ %s%d ^7/ %s%d"),
 			colorCodes.FIRE, minion.fireResist,
 			colorCodes.COLD, minion.coldResist,
 			colorCodes.LIGHTNING, minion.lightningResist,
 			colorCodes.CHAOS, minion.chaosResist
 		))
-		tooltip:AddLine(14, s_format("^7Base Damage: x%.2f", minion.damage))
-		tooltip:AddLine(14, s_format("^7Base Attack Speed: %.2f", 1 / minion.attackTime))
-		tooltip:AddLine(14, s_format("^7Base Movement Speed: %.2f", minion.baseMovementSpeed / 10))
+		tooltip:AddLine(14, s_format(ui("^7Base Damage: x%.2f"), minion.damage))
+		tooltip:AddLine(14, s_format(ui("^7Base Attack Speed: %.2f"), 1 / minion.attackTime))
+		tooltip:AddLine(14, s_format(ui("^7Base Movement Speed: %.2f"), minion.baseMovementSpeed / 10))
 		if #minion.skillList > 0 then
 			tooltip:AddSeparator(10)
 			for _, skillId in ipairs(minion.skillList) do
 			if self.data.skills[skillId] then
 					local color = data.skillColorMap[self.data.skills[skillId].color] or colorCodes.NORMAL
-					tooltip:AddLine(14, ui("^7Skill: ") .. color .. self.data.skills[skillId].name)
+					tooltip:AddLine(14, ui("^7Skill: ") .. color .. locale.gem(self.data.skills[skillId].name))
 				end
 			end
 		end
@@ -89,12 +90,13 @@ function MinionListClass:AddValueTooltip(tooltip, index, minionId)
 		if #minion.spawnLocation > 0 then
 			local coloredLocations = {}
 			for _, location in ipairs(minion.spawnLocation) do -- Print (Map) or (Act 7) in white, and map name in green.
-				local mainText, bracket = location:match("^(.-)%s*(%b())%s*$")
-				table.insert(coloredLocations, bracket and (colorCodes.RELIC .. mainText .. " " .. "^7" .. bracket) or (colorCodes.RELIC .. location))
+				local localized = locale.area(location)
+				local mainText, bracket = localized:match("^(.-)%s*(%b())%s*$")
+				table.insert(coloredLocations, bracket and (colorCodes.RELIC .. mainText .. " ^7" .. bracket) or (colorCodes.RELIC .. localized))
 			end
 			for i, spawn in ipairs(coloredLocations) do
 				if i == 1 then
-					tooltip:AddLine(14, s_format("^7Spawn: %s", spawn))
+					tooltip:AddLine(14, s_format(ui("^7Spawn: %s"), spawn))
 				else
 					tooltip:AddLine(14, s_format("^7%s%s", "            ", spawn)) -- Indented so all locations line up vertically in tooltip
 				end
@@ -140,7 +142,7 @@ function SpawnListClass:SpawnListControl(anchor, rect, data, list, label)
 end
 
 function SpawnListClass:GetRowValue(column, index, spawnLocation)
-		return spawnLocation
+		return locale.area(spawnLocation)
 end
 
 function SpawnListClass:AddValueTooltip(tooltip, index, value)
@@ -153,24 +155,26 @@ function SpawnListClass:AddValueTooltip(tooltip, index, value)
 			end
 		end
 		if foundArea then
-			tooltip:AddLine(18, foundArea.name)
+			tooltip:AddLine(18, locale.area(foundArea.name))
 			if foundArea.description then
 				ConPrintf("YES")
 				for _, line in ipairs(foundArea.description) do
-					tooltip:AddLine(14, colorCodes.CURRENCY .. '"' .. line .. '"')
+					tooltip:AddLine(14, colorCodes.CURRENCY .. '"' .. locale.description(line) .. '"')
 				end
 			end
 			if foundArea.bossVarieties and #foundArea.bossVarieties > 0 then
-				tooltip:AddLine(14, colorCodes.UNIQUE.. "Bosses: ^7" .. table.concat(foundArea.bossVarieties, ", "))
+				local bosses = {}
+				for _, name in ipairs(foundArea.bossVarieties) do t_insert(bosses, locale.minion(name)) end
+				tooltip:AddLine(14, colorCodes.UNIQUE .. ui("Bosses: ^7") .. table.concat(bosses, ", "))
 			end
-			tooltip:AddLine(14, "^7Area Level: "..foundArea.level)
+			tooltip:AddLine(14, ui("^7Area Level: %d"):format(foundArea.level))
 			tooltip:AddSeparator(10)
-			tooltip:AddLine(14, "^7Spectres:")
+			tooltip:AddLine(14, ui("^7Spectres:"))
 			for _, monsterName in ipairs(foundArea.monsterVarieties) do
-				tooltip:AddLine(14, " - " .. monsterName)
+				tooltip:AddLine(14, " - " .. locale.minion(monsterName))
 			end
 		else
-			tooltip:AddLine(14, "^7World area not found: " .. tostring(value))
+			tooltip:AddLine(14, ui("^7World area not found: %s"):format(locale.area(tostring(value))))
 		end
 	end
 end

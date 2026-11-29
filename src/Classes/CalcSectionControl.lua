@@ -3,7 +3,8 @@
 -- Class: Calc Section Control
 -- Section control used in the Calcs tab
 --
-local displayTerm = require("Modules.Localization").term
+local gameText = require("Modules.Localization")
+local displayTerm = gameText.term
 local t_insert = table.insert
 local m_max = math.max
 local m_min = math.min
@@ -459,7 +460,7 @@ function CalcSectionClass:DrawContent(drawX, startLineY, drawWidth, actor, viewP
 			DrawString(lx, lineY + 3, "LEFT", 16, "VAR BOLD", textColor..(displayTerm(subSec.label) or "")..":")
 			if subSec.data.extra then
 				local ex = lx + DrawStringWidth(16, "VAR BOLD", displayTerm(subSec.label)) + (isOverlay and 12 or 10)
-				DrawString(ex, lineY + 3, "LEFT", 16, "VAR", "^7"..formatCalcStr(subSec.data.extra, actor))
+				DrawString(ex, lineY + 3, "LEFT", 16, "VAR", "^7"..gameText.calcValue(formatCalcStr(subSec.data.extra, actor)))
 			end
 		end
 
@@ -536,7 +537,7 @@ function CalcSectionClass:DrawContent(drawX, startLineY, drawWidth, actor, viewP
 
 								local textSize = rowData.textSize or 14
 								SetViewport(cellX + 3, isOverlay and lineY + 2 or cellY, cellW - 4, 18)
-								DrawString(1, 9 - textSize / 2, "LEFT", textSize, "VAR", "^7"..formatCalcStr(colData.format, actor, colData))
+							DrawString(1, 9 - textSize / 2, "LEFT", textSize, "VAR", "^7"..gameText.calcValue(formatCalcStr(colData.format, actor, colData)))
 								SetViewport()
 							end
 						end

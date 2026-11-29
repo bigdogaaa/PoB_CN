@@ -93,8 +93,9 @@ end
 function ConfigSetListClass:GetRowValue(column, index, configSetId)
 	local configSet = self.configTab.configSets[configSetId]
 	if column == 1 then
-		return (configSet.title or "Default") ..
-			(configSetId == self.configTab.activeConfigSetId and "  ^9(Current)" or "")
+		local title = configSet.title or "Default"
+		return (title == "Default" and ui(title) or title) ..
+			(configSetId == self.configTab.activeConfigSetId and ui("  ^9(Current)") or "")
 	end
 end
 

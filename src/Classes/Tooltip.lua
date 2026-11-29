@@ -147,6 +147,10 @@ function TooltipClass:CheckForUpdate(...)
 	end
 end
 
+function TooltipClass:StartBlock()
+	t_insert(self.blocks, { height = 0 })
+end
+
 function TooltipClass:AddLine(size, text, font, modLine, background)
 	if text then
 		local fontToUse
@@ -156,9 +160,6 @@ function TooltipClass:AddLine(size, text, font, modLine, background)
 			fontToUse = "VAR"
 		end
 		for line in s_gmatch(text .. "\n", "([^\n]*)\n") do
-			if line:match("^.*(Equipping)") == "Equipping" or line:match("^.*(Removing)") == "Removing" then
-				t_insert(self.blocks, { height = 0 })
-			end
 			local rows = self.maxWidth and main:WrapString(line, size, self.maxWidth - H_PAD) or { line }
 			self.blocks[#self.blocks].height = self.blocks[#self.blocks].height + #rows * (size + 2)
 			for _, wrappedLine in ipairs(rows) do

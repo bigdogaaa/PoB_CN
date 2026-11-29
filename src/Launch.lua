@@ -37,7 +37,9 @@ function launch:OnInit()
 	self.lastUpdateCheck = GetTime()
 	self.subScripts = { }
 	self.startTime = startTime
-	local firstRunFile = io.open("first.run", "r")
+	local runtime = require("Modules.PluginHost").runtime()
+	self.skipUpdates = runtime and runtime.skipUpdates
+	local firstRunFile = not self.skipUpdates and io.open("first.run", "r")
 	if firstRunFile then
 		firstRunFile:close()
 		os.remove("first.run")
@@ -91,7 +93,7 @@ function launch:OnInit()
 		end
 	end
 
-	if not self.devMode and not firstRunFile then
+	if not self.devMode and not firstRunFile and not self.skipUpdates then
 		-- Run a background update check if developer mode is off
 		self:CheckForUpdate(true)
 	end
@@ -144,7 +146,7 @@ function launch:OnFrame()
 		DrawString(0, screenH/2, "CENTER", 24, "FIXED", self.doRestart)
 		Restart()
 	end
-	if not self.devMode and (GetTime() - self.lastUpdateCheck) > 1000*60*60*12 then
+	if not self.devMode and not self.skipUpdates and (GetTime() - self.lastUpdateCheck) > 1000*60*60*12 then
 		-- Do an update check every 12 hours if the user keeps the program open
 		self:CheckForUpdate(true)
 	end
@@ -347,7 +349,7 @@ function launch:ApplyUpdate(mode)
 end
 
 function launch:CheckForUpdate(inBackground)
-	if self.updateCheckRunning then
+	if self.skipUpdates or self.updateCheckRunning then
 		return
 	end
 	self.updateCheckBackground = inBackground

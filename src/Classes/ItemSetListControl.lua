@@ -94,7 +94,8 @@ end
 function ItemSetListClass:GetRowValue(column, index, itemSetId)
 	local itemSet = self.itemsTab.itemSets[itemSetId]
 	if column == 1 then
-		return (itemSet.title or "Default") .. (itemSetId == self.itemsTab.activeItemSetId and "  ^9(Current)" or "")
+		local title = itemSet.title or "Default"
+		return (title == "Default" and ui(title) or title) .. (itemSetId == self.itemsTab.activeItemSetId and ui("  ^9(Current)") or "")
 	end
 end
 

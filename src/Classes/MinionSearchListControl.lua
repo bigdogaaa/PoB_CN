@@ -27,6 +27,7 @@ function MinionSearchListClass:MinionSearchListControl(anchor, rect, data, list,
 		self:ListFilterChanged(self.controls.searchText.buf, index)
 		self:sortSourceList()
 	end)
+	self.controls.searchModeDropDown.displayText = ui
 	self.controls.sortModeDropDown = new("DropDownControl"):DropDownControl({"BOTTOMRIGHT", self.controls.searchModeDropDown, "TOPRIGHT"}, {0, -2, self.width, 18}, {
 		"Sort by Names",
 		"Sort by Life + ES",
@@ -43,6 +44,7 @@ function MinionSearchListClass:MinionSearchListControl(anchor, rect, data, list,
 	}, function(index, value)
 			self:sortSourceList()
 	end)
+	self.controls.sortModeDropDown.displayText = ui
 
 	self.labelPositionOffset = {0, -40}
 	if dest then

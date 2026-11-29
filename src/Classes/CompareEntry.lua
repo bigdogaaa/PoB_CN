@@ -10,6 +10,7 @@ local m_min = math.min
 local m_max = math.max
 
 ---@class CompareEntry: ControlHost
+local displayTerm = require("Modules.Localization").term
 local CompareEntryClass = newClass("CompareEntry", "ControlHost")
 
 function CompareEntryClass:CompareEntry(xmlText, label)
@@ -429,11 +430,11 @@ function CompareEntryClass:AddStatComparesToTooltip(tooltip, baseOutput, compare
 	local count = 0
 	if self.calcsTab and self.calcsTab.mainEnv and self.calcsTab.mainEnv.player and self.calcsTab.mainEnv.player.mainSkill then
 		if self.calcsTab.mainEnv.player.mainSkill.minion and baseOutput.Minion and compareOutput.Minion then
-			count = count + self:CompareStatList(tooltip, self.minionDisplayStats, self.calcsTab.mainEnv.minion, baseOutput.Minion, compareOutput.Minion, header.."\n^7Minion:", nodeCount)
+			count = count + self:CompareStatList(tooltip, self.minionDisplayStats, self.calcsTab.mainEnv.minion, baseOutput.Minion, compareOutput.Minion, header.."\n"..displayTerm("^7Minion:"), nodeCount)
 			if count > 0 then
-				header = "^7Player:"
+				header = displayTerm("^7Player:")
 			else
-				header = header.."\n^7Player:"
+				header = header.."\n"..displayTerm("^7Player:")
 			end
 		end
 		count = count + self:CompareStatList(tooltip, self.displayStats, self.calcsTab.mainEnv.player, baseOutput, compareOutput, header, nodeCount)
@@ -496,7 +497,7 @@ function CompareEntryClass:CompareStatList(tooltip, statList, actor, baseOutput,
 						valStr = number:gsub("0+$", ""):gsub("%.$", "") .. suffix
 					end
 					valStr = formatNumSep(valStr)
-					local line = s_format("%s%s %s", color, valStr, statData.label)
+					local line = s_format("%s%s %s", color, valStr, displayTerm(statData.label))
 					if statData.compPercent and statVal1 ~= 0 and statVal2 ~= 0 then
 						local pc = statVal1 / statVal2 * 100 - 100
 						line = line .. s_format(" (%+.1f%%)", pc)

@@ -5,6 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
+        Issues and attachments are public. Redact account names, local paths, session tokens and private links.
         Thank you for reporting a crash or severe graphical issue in PoB-**PoE1**.
         [Issues with PoB-PoE2 go here.](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/issues)
         Please try to fill in as much of the form below as you're able to. Fields marked with an asterisk (*) are required.
@@ -72,11 +73,9 @@ body:
     id: build_code
     attributes:
       label: PoB for PoE1 build code
-      description: Provide a build code if the crash/graphical issue is caused by a certain build.
+      description: If the build causes the issue, attach a minimal public example with personal details removed.
       placeholder: |
-        This can be either a code copied from the "Import/Export Build" tab or a link to a PoB build. 
-        In the case where Path of Building crashes/doesn't work on startup or when you open a build.
-        Go to your builds folder (default %userprofile%/Documents/Path of Building/Builds) and copy the problematic build's .xml contents into a pastebin and supply the link.
+        Provide a sanitized build code or a public link. Check the build name, notes and attached content.
       render: shell
     validations:
       required: false
