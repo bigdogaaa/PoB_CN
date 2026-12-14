@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="pob-token" content="__DASHBOARD_TOKEN__">
+  <meta name="pob-workspace" content="__DASHBOARD_WORKSPACE__">
+  <title>构筑对比 · PoB CN</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap mast-inner">
+      <div class="brand"><span class="brand-mark">PoB</span> 构筑对比</div>
+      <div class="actions">
+        <button type="button" id="export" class="quiet">导出对比</button>
+        <button type="button" id="restore-button" class="quiet">导入对比</button>
+        <input type="file" id="restore" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <details class="controls" id="controls" open>
+      <summary>导入构筑</summary>
+      <form id="import-form">
+        <div class="form-toolbar">
+          <label>构筑名称<input id="build-name" maxlength="100" placeholder="例如，点燃虚空匕首"></label>
+          <label>计算目标<select id="target"><option value="pinnacle">84 级巅峰首领</option><option value="map">84 级地图首领</option><option value="uber">85 级终极巅峰首领</option><option value="source">沿用导入配置</option></select></label>
+          <button id="import-button" class="primary" type="submit">加入对比</button>
+        </div>
+        <label>PoB 来源<textarea id="source" required placeholder="粘贴 pobb.in 分享链接、PoB 导出代码或 XML" rows="2"></textarea></label>
+      </form>
+    </details>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div id="workspace" hidden>
+      <section class="comparison" aria-label="构筑概览">
+        <div id="cards" class="cards"></div>
+      </section>
+      <section id="detail" class="detail"></section>
+    </div>
+    <section class="empty" id="empty"><h1>把构筑放在一起比</h1><p>导入至少两套 PoB。在同一敌人档位下看伤害，再按逐件行情和实刷表现选方案。</p></section>
+  </main>
+  <aside id="gear-tooltip" class="gear-tooltip" role="tooltip" hidden></aside>
+</body>
+</html>
