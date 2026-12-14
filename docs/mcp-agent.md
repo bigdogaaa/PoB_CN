@@ -36,13 +36,19 @@ tool_timeout_sec = 300
 
 首次连接时，用 `tools/list` 确认能发现 `store_build`、`calculate_build` 和 `compare_reference_builds`。第一次调用计算相关工具时，PoB 会加载游戏数据。更新插件后重新连接，让客户端刷新工具列表。若启动失败，先检查脚本路径和 Python 版本，再确认 `src/Plugins/Installed.lua` 含 `runtime = "BuildPlanner"`。
 
+## 用本地文件导入私人构筑
+
+在服务器启动参数中追加 `--build-dir "C:/PoB-Analysis"`，路径替换成你创建的专用目录。重新连接后，MCP 会公开 `store_local_build`。把要分析的 PoB XML 或包含 PoB 导出码的 UTF-8 文本复制到该目录，文件名使用英文字母、数字、连字符或下划线，例如 `baseline.xml` 或 `baseline.txt`。目录中的文件应由你管理，避免将共享目录配置为导入目录。
+
+调用 `store_local_build({"filename":"baseline.xml","name":"我的底稿"})`，再把返回的 `build_id` 交给 `calculate_build` 或规划工具。MCP 参数只包括文件名和可选的显示名称。读取操作发生在本机，保留用于计算的装备、技能、天赋和配置。分析快照移除 PoB 账号及角色哈希、导入及装备关联链接和备注，并用本地占位符替换物品原始 ID。原文件保持完整。分享快照之前，检查自定义装备名和方案名等你手动填写的字段。
+
 ## Agent 指令
 
 可以把下面这段放进 Agent 的项目指令或构筑分析任务里。
 
 ```text
 通过 pob-cn MCP 分析构筑。先查看工具列表和参数，从搜索结果取得技能、天赋、装备和配置 ID。
-用 store_build 导入底稿与参考构筑，分别保留返回的 build_id。
+用 store_local_build 导入已提供文件名的私人底稿，用 store_build 导入公开参考构筑，分别保留返回的 build_id。
 用 calculate_build 建立底稿数据。报告伤害时同时列出首领类型、等级、召唤数量和关键战斗配置，
 并说明凋零、中毒等条件中的手动假设。把未提供的指标标为未知。
 用 compare_reference_builds 找出参考玩家与底稿的差异。选出有明确用途的装备、技能连法或天赋，
@@ -55,6 +61,7 @@ tool_timeout_sec = 300
 
 | 任务 | 推荐调用 |
 |---|---|
+| 导入私人构筑 | 配置 `--build-dir` 后，用 `store_local_build` 传文件名，拿到本地分析快照 ID。 |
 | 导入公开构筑 | `store_build` 接受公开的 `pobb.in` 链接、PoB 导出码或 XML。记下返回的 `build_id`。 |
 | 查看伤害和生存 | `calculate_build` 返回总 DPS、伤害明细、生存数值、战斗配置与需求警告。 |
 | 对比参考玩家 | 先用 `compare_reference_builds` 查看差异，再传 `packages` 实测装备、同技能的连法，或同天赋树版本和职业下的指定天赋。整套对比统一首领类型和等级，其他配置各自保留。移植试算沿用底稿的战斗配置。 |

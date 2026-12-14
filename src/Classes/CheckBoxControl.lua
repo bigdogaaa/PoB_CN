@@ -5,18 +5,28 @@
 --
 ---@class CheckBoxControl: Control, TooltipHost
 local CheckBoxClass = newClass("CheckBoxControl", "Control", "TooltipHost")
+local labelGap = 5
 
 function CheckBoxClass:CheckBoxControl(anchor, rect, label, changeFunc, tooltipText, initialState)
 	rect[4] = rect[3] or 0
 	self:Control(anchor, rect)
 	self:TooltipHost(tooltipText)
 	self.label = label
-	self.labelWidth = DrawStringWidth(self.width - 4, "VAR", label or "") + 5
+	self.labelWidth = DrawStringWidth(self.width - 4, "VAR", label or "") + labelGap
 	self.labelRight = false
 	self.changeFunc = changeFunc
 	self.state = initialState
 	self.checkImage = nil
 	return self
+end
+
+function CheckBoxClass:GetLabelBounds(x, y, size)
+	local fontSize = self.labelFontSize or size - 4
+	local textHeight = self.labelHeight or fontSize
+	local alignHeight = self.labelAlignFirstLine and fontSize or textHeight
+	local top = y + math.floor((size - alignHeight) / 2)
+	local left = self.labelRight and x + size or x - self.labelWidth
+	return left, top, self.labelWidth, textHeight, fontSize
 end
 
 function CheckBoxClass:IsMouseOver()
@@ -27,22 +37,16 @@ function CheckBoxClass:IsMouseOver()
 	local width, height = self:GetSize()
 	local cursorX, cursorY = GetCursorPos()
 
-	-- Wrapped labels can be taller than the checkbox itself.
-	if self.labelHeight and self.labelHeight > height then
-		local top = y + math.floor((height - self.labelHeight) / 2)
-		if cursorX >= x - self.labelWidth and cursorX < x and cursorY >= top and cursorY < top + self.labelHeight then
-			return true
-		end
+	if cursorX >= x and cursorX < x + width and cursorY >= y and cursorY < y + height then
+		return true
 	end
-	-- Include the label in the clickable area.
-	local label = self:GetProperty("label")
-	if label then
-		if not self.labelRight then
-			x = x - self.labelWidth
-		end
-		width = width + self.labelWidth
+	if self:GetProperty("label") then
+		local left, top, labelWidth, labelHeight = self:GetLabelBounds(x, y, width)
+		-- Keep the first row clickable over the full height of the box.
+		return cursorX >= left and cursorX < left + labelWidth
+			and cursorY >= math.min(y, top) and cursorY < math.max(y + height, top + labelHeight)
 	end
-	return cursorX >= x and cursorY >= y and cursorX < x + width and cursorY < y + height
+	return false
 end
 
 function CheckBoxClass:Draw(viewPort, noTooltip)
@@ -104,10 +108,13 @@ function CheckBoxClass:Draw(viewPort, noTooltip)
 		SetDrawColor(0.33, 0.33, 0.33)
 	end
 	local label = self:GetProperty("label")
-	if label and self.labelRight then
-		DrawString(x + self.width + 5, y + 2, nil, size - 4, "VAR", label)
-	elseif label then
-		DrawString(x - 5, y + (self.labelHeight and math.floor((size - self.labelHeight) / 2) or 2), "RIGHT_X", self.labelFontSize or size - 4, "VAR", label)
+	if label then
+		local left, top, _, _, fontSize = self:GetLabelBounds(x, y, size)
+		if self.labelRight then
+			DrawString(left + labelGap, top, "LEFT", fontSize, "VAR", label)
+		else
+			DrawString(x - labelGap, top, "RIGHT_X", fontSize, "VAR", label)
+		end
 	end
 	if mOver and not noTooltip then
 		SetDrawLayer(nil, 100)

@@ -17,6 +17,17 @@ local varList = require("Modules.ConfigOptions")
 local configVisibility = require("Modules.ConfigVisibility")
 local configModBrowser = require("Modules.ConfigModBrowser")
 
+local sectionWidth = 360
+local checkInset = 10
+
+local function getOptionRowHeight(control, height)
+	if control.labelAlignFirstLine then
+		local _, labelY, _, labelHeight = control:GetLabelBounds(0, 0, height)
+		return m_max(height, labelY + labelHeight)
+	end
+	return m_max(height, control.labelHeight or 16, 16)
+end
+
 ---@class CustomModBlockControl: ControlHost, Control
 local CustomModBlockClass = newClass("CustomModBlockControl", "ControlHost", "Control")
 
@@ -267,7 +278,7 @@ function ConfigTabClass:ConfigTab(build)
 	local lastSection
 	for _, varData in ipairs(varList) do
 		if varData.section then
-			lastSection = new("SectionControl"):SectionControl({"TOPLEFT",self.controls.search,"BOTTOMLEFT"}, {0, 0, 360, 0}, displayTerm(varData.section))
+			lastSection = new("SectionControl"):SectionControl({"TOPLEFT",self.controls.search,"BOTTOMLEFT"}, {0, 0, sectionWidth, 0}, displayTerm(varData.section))
 			lastSection.labelSize = readingSize(14)
 			lastSection.varControlList = { }
 			lastSection.col = varData.col
@@ -277,10 +288,10 @@ function ConfigTabClass:ConfigTab(build)
 					return 16
 				end
 				local height = 20
-				for _, varControl in pairs(section.varControlList) do
+				for _, varControl in ipairs(section.varControlList) do
 					if varControl:IsShown() then
 						local _, ctrlHeight = varControl:GetSize()
-						height = height + m_max(ctrlHeight or varControl.height, varControl.labelHeight or 16, 16) + 4
+						height = height + getOptionRowHeight(varControl, ctrlHeight) + 4
 					end
 				end
 				return m_max(height, 32)
@@ -303,14 +314,17 @@ function ConfigTabClass:ConfigTab(build)
 		else
 			local control
 			if varData.type == "check" then
-				control = new("CheckBoxControl"):CheckBoxControl({"TOPLEFT",lastSection,"TOPLEFT"}, {234, 0, 18}, displayTerm(varData.label), function(state)
+				local localized = readingSize(14) > 14
+				control = new("CheckBoxControl"):CheckBoxControl({"TOPLEFT",lastSection,"TOPLEFT"}, {localized and checkInset or 234, 0, m_max(18, readingSize(16))}, displayTerm(varData.label), function(state)
 					self.configSets[self.activeConfigSetId].input[varData.var] = state
 					self:AddUndoState()
 					self:BuildModList()
 					self.build.buildFlag = true
 				end)
+				control.labelRight = localized
+				control.labelAlignFirstLine = localized and varData.label ~= nil
 			elseif varData.type == "count" or varData.type == "integer" or varData.type == "countAllowZero" or varData.type == "float" then
-				control = new("EditControl"):EditControl({"TOPLEFT",lastSection,"TOPLEFT"}, {234, 0, 90, 18}, "", nil, ((varData.type == "integer" or varData.type == "countAllowZero") and "^%-%d") or (varData.type == "float" and "^%d.") or "%D", 10, function(buf, placeholder)
+				control = new("EditControl"):EditControl({"TOPLEFT",lastSection,"TOPLEFT"}, {234, 0, 90, m_max(18, readingSize(16))}, "", nil, ((varData.type == "integer" or varData.type == "countAllowZero") and "^%-%d") or (varData.type == "float" and "^%d.") or "%D", 10, function(buf, placeholder)
 					if placeholder then
 						self.configSets[self.activeConfigSetId].placeholder[varData.var] = tonumber(buf)
 					else
@@ -691,7 +705,8 @@ function ConfigTabClass:ConfigTab(build)
 			end
 			if varData.label and readingSize(14) > 14 then
 				local size = readingSize(14)
-				local lines = main:WrapString(displayTerm(varData.label), size, 224)
+				local labelWidth = control.labelRight and sectionWidth - checkInset * 2 - control.width - 5 or 224
+				local lines = main:WrapString(displayTerm(varData.label), size, labelWidth)
 				local wrapped = table.concat(lines, "\n")
 				control.labelHeight = #lines * size
 				if varData.type == "check" then
@@ -783,7 +798,7 @@ function ConfigTabClass:ConfigTab(build)
 					end
 
 					if control.fitLabel and type(value) == "table" and value.label
-						and control.fitLabel(value.label, control.height - 4, control.width - control.height) ~= value.label then
+						and control.fitLabel(value.label, control.height - 4, control:GetBodyTextWidth()) ~= value.label then
 						tooltip.maxWidth = 360
 						tooltip:AddLine(readingSize(14), value.label)
 					end
@@ -1096,7 +1111,8 @@ function ConfigTabClass:Draw(viewPort, inputEvents)
 		end
 	end
 
-	local maxCol = m_floor((viewPort.width - 10) / 370)
+	local scrollWidth = self.controls.scrollBar:GetSize()
+	local maxCol = m_floor((viewPort.width - scrollWidth) / 370)
 	local maxColY = 0
 	local colY = { 0 }
 	for _, section in ipairs(self.sectionList) do
@@ -1107,12 +1123,13 @@ function ConfigTabClass:Draw(viewPort, inputEvents)
 		local collapsed = section.collapsed
 		section.collapsed = false
 		local doShow = false
-		for _, varControl in pairs(section.varControlList) do
+		for _, varControl in ipairs(section.varControlList) do
 			if varControl:IsShown() then
 				doShow = true
-				local width, height = varControl:GetSize()
-				local rowHeight = m_max(height, varControl.labelHeight or 16, 16)
-				varControl.y = y + 2 + (varControl.labelHeight and m_floor((rowHeight - height) / 2) or 0)
+				local _, height = varControl:GetSize()
+				local rowHeight = getOptionRowHeight(varControl, height)
+				local verticalOffset = varControl.labelAlignFirstLine and 0 or m_floor((rowHeight - height) / 2)
+				varControl.y = y + 2 + verticalOffset
 				y = y + rowHeight + 4
 			end
 		end
@@ -1121,7 +1138,7 @@ function ConfigTabClass:Draw(viewPort, inputEvents)
 		if doShow then
 			local width, height = section:GetSize()
 			local col
-			if section.col and (colY[section.col] or 0) + height + 28 <= viewPort.height and 10 + section.col * 370 <= viewPort.width then
+			if section.col and section.col <= maxCol and (colY[section.col] or 0) + height + 28 <= viewPort.height then
 				col = section.col
 			else
 				col = 1

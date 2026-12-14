@@ -1119,7 +1119,8 @@ holding Shift will put it in the second.]]))
 			end
 			return height + 4
 		else
-			return 28
+			local _, height = self.controls.displayItemRangeLine:GetSize()
+			return height + 6
 		end
 	end})
 	local foulbornIcon = NewImageHandle()
@@ -1157,7 +1158,7 @@ holding Shift will put it in the second.]]))
 	function box:Draw(...)
 		local x, y = self:GetPos()
 		SetDrawColor(1, 1, 1)
-		DrawImage(foulbornIcon, x - 24, y - 1, 20, 20)
+		DrawImage(foulbornIcon, x - 24, y + (box.height - 20) / 2, 20, 20)
 		return box:RealDraw(...)
 	end
 
@@ -1221,11 +1222,6 @@ holding Shift will put it in the second.]]))
 				return 0
 			end
 		end
-		box.y = function()
-			local prevBox = self.controls["displayItemStackedMutatedCheckbox" .. (i - 1)]
-			local prevLabel = self.controls["displayItemStackedRangeLine" .. (i - 1)]
-			return i == 1 and 2 or prevBox:GetProperty("y") + prevLabel.rowHeight()
-		end
 		box.shown = function()
 			local line = (self.displayItem and self.displayItem.rangeLineList[i]) or nil
 			-- hack: set property according to item. the state is not a prop and so can't be set as a function value
@@ -1240,7 +1236,7 @@ holding Shift will put it in the second.]]))
 		function box:Draw(...)
 			local x, y = self:GetPos()
 			SetDrawColor(1, 1, 1)
-			DrawImage(foulbornIcon, x - 24, y, 20, 20)
+			DrawImage(foulbornIcon, x - 24, y + (box.height - 20) / 2, 20, 20)
 			return box:RealDraw(...)
 		end
 
@@ -1281,10 +1277,26 @@ holding Shift will put it in the second.]]))
 			end
 			return (mod.mutated and colorCodes.MUTATED or "^7") .. wrapped, count
 		end
-		local label = new("LabelControl"):LabelControl({ "LEFT", slider, "RIGHT", true }, { 4, -2, 0, labelFontSize }, rangeLabel)
-		label.rowHeight = function()
+		local label = new("LabelControl"):LabelControl({ "TOPLEFT", baseControl, "TOPLEFT" }, { 0, 0, 0, function()
 			local _, lines = rangeLabel()
-			return math.max(22, lines * labelFontSize + 2)
+			return lines * labelFontSize
+		end }, rangeLabel)
+		label.rowHeight = function()
+			return math.max(22, label:GetProperty("height") + 4)
+		end
+		label.rowTop = function()
+			if i == 1 then return 2 end
+			local previous = self.controls["displayItemStackedRangeLine" .. (i - 1)]
+			return previous.rowTop() + previous.rowHeight()
+		end
+		box.y = function()
+			return label.rowTop() + m_floor((label.rowHeight() - box.height) / 2)
+		end
+		label.x = function()
+			return 4 + (box:IsShown() and 42 or 0) + (slider:IsShown() and 104 or 0)
+		end
+		label.y = function()
+			return label.rowTop() + m_floor((label.rowHeight() - label:GetProperty("height")) / 2)
 		end
 		self.controls["displayItemStackedRangeLine" .. i] = label
 		self.controls["displayItemStackedRangeLine" .. i].shown = function()
@@ -4056,7 +4068,8 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 		item:BuildAndParseRaw()
 		return item
 	end
-	controls.sourceLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {95, 20, 0, 16}, ui("^7Source:"))
+	local popupWidth = math.min(710, main.screenW - 24)
+	local modifierWidth = popupWidth - 110
 	controls.source = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {100, 20, 150, 18}, sourceList, function(index, value)
 		buildMods(value.sourceId)
 		controls.modSelect:SetSel(1)
@@ -4064,19 +4077,20 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 			applySort(controls.sort.list[controls.sort.selIndex].stat, true)
 		end
 	end)
+	controls.sourceLabel = new("LabelControl"):LabelControl({"RIGHT",controls.source,"LEFT"}, {-5, 0, 0, 16}, ui("^7Source:"))
 	controls.source.enabled = #sourceList > 1
 	controls.sortLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {350, 20, 0, 16}, ui("^7Sort by:"))
 	controls.sortLabel.shown = function()
 		return sourceList[controls.source.selIndex].sourceId ~= "CUSTOM"
 	end
-	controls.sort = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {355, 20, 240, 18}, sortList, function(index, value)
+	controls.sort = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {355, 20, math.min(240, popupWidth - 365), 18}, sortList, function(index, value)
 		applySort(value.stat, true)
 	end)
 	controls.sort.shown = function()
 		return sourceList[controls.source.selIndex].sourceId ~= "CUSTOM"
 	end
-	controls.modSelectLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {95, 45, 0, 16}, ui("^7Modifier:"))
-	controls.modSelect = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {100, 45, 600, readingSize(18)}, modList)
+	local rowHeight = readingSize(18)
+	controls.modSelect = new("DropDownControl"):DropDownControl({"TOPLEFT",nil,"TOPLEFT"}, {100, 45, modifierWidth, rowHeight}, modList)
 	controls.modSelect.fitLabel = gameText.fitLabel
 	controls.modSelect.localizedSearch = gameText.search
 	controls.modSelect.shown = function()
@@ -4092,11 +4106,12 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 			self:AddModComparisonTooltip(tooltip, value.mod)
 		end
 	end
-	controls.custom = new("EditControl"):EditControl({"TOPLEFT",nil,"TOPLEFT"}, {100, 45, 440, 18})
+	controls.custom = new("EditControl"):EditControl({"TOPLEFT",nil,"TOPLEFT"}, {100, 45, math.min(440, modifierWidth), rowHeight})
 	controls.custom.shown = function()
 		return sourceList[controls.source.selIndex].sourceId == "CUSTOM"
 	end
-	controls.save = new("ButtonControl"):ButtonControl(nil, {-45, 75, 80, 20}, ui("Add"), function()
+	controls.modSelectLabel = new("LabelControl"):LabelControl({"TOPRIGHT",nil,"TOPLEFT"}, {95, 45 + m_floor((rowHeight - 16) / 2), 0, 16}, ui("^7Modifier:"))
+	controls.save = new("ButtonControl"):ButtonControl({"BOTTOMRIGHT",nil,"BOTTOM"}, {-4, -8, 80, 20}, ui("Add"), function()
 		self:SetDisplayItem(addModifier())
 		main:ClosePopup()
 	end)
@@ -4104,10 +4119,10 @@ function ItemsTabClass:AddCustomModifierToDisplayItem()
 		tooltip:Clear()
 		self:AddItemTooltip(tooltip, addModifier(), self:GetComparisonSlotNameForItem(self.displayItem, true))
 	end
-	controls.close = new("ButtonControl"):ButtonControl(nil, {45, 75, 80, 20}, ui("Cancel"), function()
+	controls.close = new("ButtonControl"):ButtonControl({"BOTTOMLEFT",nil,"BOTTOM"}, {4, -8, 80, 20}, ui("Cancel"), function()
 		main:ClosePopup()
 	end)
-	main:OpenPopup(710, 105, ui("Add Modifier to Item"), controls, "save", sourceList[controls.source.selIndex].sourceId == "CUSTOM" and "custom")
+	main:OpenPopup(popupWidth, 45 + rowHeight + 36, ui("Add Modifier to Item"), controls, "save", sourceList[controls.source.selIndex].sourceId == "CUSTOM" and "custom")
 end
 
 -- Opens the crucible modifier popup

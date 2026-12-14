@@ -24,10 +24,18 @@ AGENT_INSTRUCTIONS = (
 )
 
 
-def serve(session, profile="all"):
-    snapshots = Snapshots()
+def serve(session, profile="all", build_directory=None):
+    snapshots = Snapshots(build_directory)
     ui_tools = {"set_view", "set_search", "inspect_layout"}
-    tools = {name: spec for name, spec in TOOLS.items() if profile != "planning" or name not in ui_tools}
+    tools = {name: spec for name, spec in TOOLS.items()
+             if (profile != "planning" or name not in ui_tools)
+             and (name != "store_local_build" or build_directory is not None)}
+    instructions = AGENT_INSTRUCTIONS
+    if build_directory is not None:
+        instructions += (
+            " For a private local build, use store_local_build with the supplied filename. "
+            "Keep the build_id and use it for analysis rather than transferring the original XML or code."
+        )
 
     def write(response):
         sys.stdout.buffer.write((json.dumps(response, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8"))
@@ -78,7 +86,7 @@ def serve(session, profile="all"):
             reply(request_id, {"protocolVersion": version,
                                "capabilities": {"tools": {"listChanged": False}, "resources": {}},
                                "serverInfo": {"name": "pob-cn", "version": VERSION},
-                               "instructions": AGENT_INSTRUCTIONS})
+                               "instructions": instructions})
         elif method == "ping":
             reply(request_id, {})
         elif not initialized:

@@ -309,10 +309,8 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 		item:BuildAndParseRaw()
 		return item
 	end
-	controls.sourceLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 95, 20, 0, 16 }, ui("^7Source:"))
 	controls.source = new("DropDownControl"):DropDownControl({ "TOPLEFT", nil, "TOPLEFT" }, { 100, 20, 150, 18 }, sourceList, function(index, value)
 		if value.sourceId ~= "CUSTOM" then
-			controls.modSelectLabel.y = 70
 			buildMods(value.sourceId)
 			controls.modGroupSelect:SetSel(1)
 			controls.modSelect.list = modList[modGroups[1].modListIndex]
@@ -320,38 +318,29 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 			if controls.sort then
 				applySort(controls.sort.list[controls.sort.selIndex].stat, true)
 			end
-		else
-			controls.modSelectLabel.y = 45
 		end
 	end)
+	controls.sourceLabel = new("LabelControl"):LabelControl({ "RIGHT", controls.source, "LEFT" }, { -5, 0, 0, 16 }, ui("^7Source:"))
 	controls.source.enabled = #sourceList > 1
+	local popupWidth = math.min(710, main.screenW - 24)
+	local modifierWidth = popupWidth - 110
 	controls.sortLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 350, 20, 0, 16 }, ui("^7Sort by:"))
 	controls.sortLabel.shown = function()
 		return sourceList[controls.source.selIndex].sourceId ~= "CUSTOM"
 	end
-	controls.sort = new("DropDownControl"):DropDownControl({ "TOPLEFT", nil, "TOPLEFT" }, { 355, 20, 240, 18 }, sortList, function(index, value)
+	controls.sort = new("DropDownControl"):DropDownControl({ "TOPLEFT", nil, "TOPLEFT" }, { 355, 20, math.min(240, popupWidth - 365), 18 }, sortList, function(index, value)
 		applySort(value.stat, true)
 	end)
 	controls.sort.shown = function()
 		return sourceList[controls.source.selIndex].sourceId ~= "CUSTOM"
 	end
-	controls.modGroupSelectLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 95, 45, 0, 16 }, function()
-		if controls.modSelect:IsShown() then
-			return "^7Type:"
-		else
-			return "^7Modifier:"
-		end
-	end)
-	controls.modGroupSelect = new("DropDownControl"):DropDownControl({ "TOPLEFT", nil, "TOPLEFT" }, { 100, 45, 600, gameText.readingSize(18) }, modGroups, function(index, value)
+	controls.modGroupSelect = new("DropDownControl"):DropDownControl({ "TOPLEFT", nil, "TOPLEFT" }, { 100, 45, modifierWidth, gameText.readingSize(18) }, modGroups, function(index, value)
 		controls.modSelect.list = modList[value.modListIndex]
 		controls.modSelect:SetSel(1)
 	end)
-	controls.modGroupSelectLabel.shown = function()
-		if sourceList[controls.source.selIndex].sourceId == "CUSTOM" then
-			controls.modSelectLabel.y = 45
-		end
-		return sourceList[controls.source.selIndex].sourceId ~= "CUSTOM"
-	end
+	controls.modGroupSelectLabel = new("LabelControl"):LabelControl({ "RIGHT", controls.modGroupSelect, "LEFT" }, { -5, 0, 0, 16 }, function()
+		return controls.modSelect:IsShown() and ui("^7Type:") or ui("^7Modifier:")
+	end)
 	controls.modGroupSelect.fitLabel = gameText.fitLabel
 	controls.modGroupSelect.localizedSearch = gameText.search
 	controls.modGroupSelect.shown = function()
@@ -370,8 +359,8 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 			itemsTab:AddModComparisonTooltip(tooltip, value.mod, value.type == "vestigial")
 		end
 	end
-	controls.modSelectLabel = new("LabelControl"):LabelControl({ "TOPRIGHT", nil, "TOPLEFT" }, { 95, 70, 0, 16 }, ui("^7Modifier:"))
-	controls.modSelect = new("DropDownControl"):DropDownControl({ "TOPLEFT", nil, "TOPLEFT" }, { 100, 70, 600, gameText.readingSize(18) }, sourceList[controls.source.selIndex].sourceId ~= "CUSTOM" and modList[modGroups[1].modListIndex] or {})
+	controls.modSelect = new("DropDownControl"):DropDownControl({ "TOPLEFT", controls.modGroupSelect, "BOTTOMLEFT" }, { 0, 4, modifierWidth, gameText.readingSize(18) }, sourceList[controls.source.selIndex].sourceId ~= "CUSTOM" and modList[modGroups[1].modListIndex] or {})
+	controls.modSelectLabel = new("LabelControl"):LabelControl({ "RIGHT", controls.modSelect, "LEFT" }, { -5, 0, 0, 16 }, ui("^7Modifier:"))
 	local modSelectHidden = {
 		CUSTOM = true,
 		-- vestigial implicits aren't grouped together, and the type selector
@@ -383,7 +372,6 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 	controls.modSelect.shown = function()
 		return not modSelectHidden[sourceList[controls.source.selIndex].sourceId]
 	end
-	controls.modSelectLabel.shown = controls.modSelect.shown
 	controls.modSelect.tooltipFunc = function(tooltip, mode, index, value)
 		tooltip:Clear()
 		if mode ~= "OUT" and value then
@@ -397,10 +385,11 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 			itemsTab:AddModComparisonTooltip(tooltip, value.mod)
 		end
 	end
-	controls.custom = new("EditControl"):EditControl({ "TOPLEFT", nil, "TOPLEFT" }, { 100, 45, 440, 18 })
+	controls.custom = new("EditControl"):EditControl({ "TOPLEFT", nil, "TOPLEFT" }, { 100, 45, math.min(440, modifierWidth), gameText.readingSize(18) })
 	controls.custom.shown = function()
 		return sourceList[controls.source.selIndex].sourceId == "CUSTOM"
 	end
+	controls.customLabel = new("LabelControl"):LabelControl({ "RIGHT", controls.custom, "LEFT" }, { -5, 0, 0, 16 }, ui("^7Modifier:"))
 	controls.save = new("ButtonControl"):ButtonControl({ "BOTTOMRIGHT", nil, "BOTTOM" }, { -4, -8, 80, 20 }, ui("Add"), function()
 		itemsTab:SetDisplayItem(addModifier())
 		main:ClosePopup()
@@ -412,11 +401,11 @@ function M.AddImplicitToDisplayItem(itemsTab, displayItem)
 	controls.close = new("ButtonControl"):ButtonControl({ "BOTTOMLEFT", nil, "BOTTOM" }, { 4, -8, 80, 20 }, ui("Cancel"), function()
 		main:ClosePopup()
 	end)
-	local popupHeight = 130
-	if not controls.modSelect.shown() then
-		popupHeight = popupHeight - 20
+	local function popupHeight()
+		local rowHeight = gameText.readingSize(18)
+		return 45 + rowHeight + (controls.modSelect.shown() and rowHeight + 4 or 0) + 36
 	end
-	main:OpenPopup(710, popupHeight, ui("Add Implicit to Item"), controls, "save", sourceList[controls.source.selIndex].sourceId == "CUSTOM" and "custom")
+	main:OpenPopup(popupWidth, popupHeight, ui("Add Implicit to Item"), controls, "save", sourceList[controls.source.selIndex].sourceId == "CUSTOM" and "custom")
 end
 
 return M

@@ -2,6 +2,7 @@
 import math
 import re
 
+from .build_io import LOCAL_FILENAME
 from .references import GEAR_SLOTS
 
 
@@ -154,7 +155,7 @@ SELECT_ITEM = [{"required": [key]} for key in ("unique_id", "item_text", "remove
 EQUIPMENT = {**object_schema({"slot": TEXT_ID, **EQUIPMENT_FIELDS}, ("slot",)), "oneOf": SELECT_ITEM}
 EQUIPMENT_LIST = bounded_array(EQUIPMENT, 20)
 BUILD_ID = {"type": "string", "pattern": "^build_[0-9a-f]{24}$",
-            "description": "Session-scoped ID returned by store_build, plan_build, or compare_build_variants."}
+            "description": "Session-scoped ID returned after storing, planning, or comparing builds."}
 SNAPSHOT = object_schema({"build_id": BUILD_ID, "uri": "string", "name": "string", "source_url": "string"},
                          ("build_id", "uri", "name"))
 SNAPSHOT_INPUT = {**object_schema({
@@ -251,10 +252,19 @@ TOOLS = {entry["name"]: entry for entry in (
     tool("export_build", "Export build XML", "Return XML for build_id or the active build. No file is written.",
          object_schema({"xml": "string"}), {"build_id": BUILD_ID}),
     {**tool("store_build", "Store a PoB build snapshot",
-         "Import one public pobb.in URL, PoB export code, XML or capture_current. Retain a snapshot for calculation, "
+         "Import a public pobb.in URL, export code, XML or capture_current. Use store_local_build for private files "
+         "when it is available. Retain a snapshot for calculation, "
          "planning or comparison without replacing the active build.", SNAPSHOT, side_effect="set"),
          "inputSchema": SNAPSHOT_INPUT, "annotations": {
-             "readOnlyHint": False, "destructiveHint": False, "idempotentHint": True, "openWorldHint": True}},
+             "readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": True}},
+    tool("store_local_build", "Load a local PoB build for analysis",
+         "Read a PoB XML or export-code text file from the directory configured by the server operator. "
+         "Returns a session snapshot ID after stripping known PoB import metadata and notes. "
+         "Makes no web requests and leaves the source file and active build untouched. "
+         "Pass build_id to calculate_build, plan_build, or compare_build_variants.",
+         SNAPSHOT, {"filename": {"type": "string", "pattern": LOCAL_FILENAME,
+                                "description": "Exact filename in the configured directory, such as baseline.xml."},
+                    "name": TEXT_ID}, ("filename",), side_effect="add"),
     tool("apply_build", "Apply a stored build snapshot",
          "Replace the active in-memory build with the selected snapshot. Returns its ID, the previous snapshot for rollback "
          "and stats read back from the active PoB process.",

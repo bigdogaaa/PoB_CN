@@ -6,6 +6,7 @@ local metricKeys = {
 	"TotalDPS", "CombinedDPS", "FullDPS", "FullDotDPS", "TotalDotDPS", "TotalDot", "AverageHit",
 	"IgniteDPS", "BleedDPS", "PoisonDPS", "TotalPoisonDPS", "ImpaleDPS", "MirageDPS",
 	"CritChance", "CritMultiplier", "HitChance", "Speed", "ManaCost",
+	"ManaPerSecondCost", "ManaRegenRecovery", "AreaOfEffectRadiusMetres",
 	"ActiveMinionLimit", "HitSpeed", "PoisonChance", "PoisonDuration", "PoisonStacks",
 	"Life", "LifeUnreserved", "Mana", "ManaUnreserved", "EnergyShield", "Ward", "TotalEHP",
 	"Armour", "Evasion", "FireResist", "ColdResist", "LightningResist", "ChaosResist",

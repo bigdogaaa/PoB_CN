@@ -10,6 +10,7 @@ import uuid
 
 from .errors import ToolFailure
 from .version import BRIDGE_ABI
+from .windows_worker import WindowsWorker
 
 
 REQUEST_LIMIT = 4 * 1024 * 1024
@@ -33,8 +34,12 @@ class PobSession:
                     process.kill()
                     process.wait(timeout=5)
         finally:
-            if temporary is not None:
-                temporary.cleanup()
+            try:
+                if process is not None:
+                    process.close()
+            finally:
+                if temporary is not None:
+                    temporary.cleanup()
 
     def start(self):
         root = self.executable.parent
@@ -48,9 +53,10 @@ class PobSession:
         self.token = secrets.token_hex(32)
         env = dict(os.environ, POB_PLUGIN_RUNTIME="BuildPlanner",
                    POB_MCP_DIR=self.directory.as_posix(), POB_MCP_TOKEN=self.token)
-        self.process = subprocess.Popen([str(self.executable)], cwd=root, env=env,
-                                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                        stderr=subprocess.DEVNULL)
+        try:
+            self.process = WindowsWorker(self.executable, root, env)
+        except OSError as error:
+            raise ToolFailure("runtime_start_failed", f"Could not start the background PoB worker: {error}") from error
         self.exchange("_ready", {}, 90)
 
     def call(self, name, arguments):

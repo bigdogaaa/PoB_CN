@@ -4,6 +4,7 @@
 -- Popup Dialog Box with a configurable list of controls
 --
 local m_floor = math.floor
+local fitLabel = require("Modules.Localization").fitLabel
 
 ---@class PopupDialog: ControlHost, Control
 local PopupDialogClass = newClass("PopupDialog", "ControlHost", "Control")
@@ -51,6 +52,9 @@ function PopupDialogClass:Draw(viewPort)
 	DrawImage(nil, x + 2, y + 2, width - 4, height - 4)
 	-- Draw dialog title box
 	local title = self:GetProperty("title")
+	if fitLabel then
+		title = fitLabel(title, 16, width - 20)
+	end
 	local titleWidth = DrawStringWidth(16, "VAR", title)
 	local titleX = x + m_floor((width - titleWidth - 8) / 2)
 	SetDrawColor(1, 1, 1)

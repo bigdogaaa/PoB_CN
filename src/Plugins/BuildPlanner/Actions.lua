@@ -1,6 +1,7 @@
 -- Tool handlers for PoB on its main thread.
 local locale = require("Modules.Localization")
 local passives = require("Plugins.BuildPlanner.Passives")
+local nativePreview = require("Plugins.BuildPlanner.NativePreview")
 local tools = {}
 local pages = { IMPORT = true, NOTES = true, CONFIG = true, TREE = true, SKILLS = true,
 	ITEMS = true, CALCS = true, PARTY = true, COMPARE = true }
@@ -40,10 +41,59 @@ function tools.set_view(main, args)
 	return { view = args.view }
 end
 
+-- Used by local preview capture after switching to and drawing a build tab.
+function tools.prepare_native_view(main, args)
+	assert(pages[args.view], "Unknown PoB tab.")
+	local build = currentBuild(main)
+	main.nativePlannerPreview = nil
+	build.viewMode = args.view
+	if args.view == "SKILLS" then
+		local tab = build.skillsTab
+		local group = tab.socketGroupList[build.mainSocketGroup]
+		if group then tab:SetDisplayGroup(group) end
+	end
+	return { view = build.viewMode, name = build.buildName }
+end
+
+function tools.capture_native_view(main)
+	local build = currentBuild(main)
+	ConExecute("screenshot png")
+	local regions = build.viewMode == "ITEMS" and nativePreview.equipmentRegions(build, main) or nil
+	return { view = build.viewMode, name = build.buildName, regions = regions }
+end
+
+function tools.prepare_native_tooltips(main, args)
+	return nativePreview.prepareTooltips(currentBuild(main), main, args.slots)
+end
+
+-- Extract the same translated, ordered lines drawn by PoB's item tooltip.
+function tools.preview_equipped_tooltips(main)
+	local build = currentBuild(main)
+	local result = {}
+	for _, slot in ipairs(build.itemsTab.orderedSlots) do
+		local item = build.itemsTab.items[slot.selItemId]
+		if item then
+			local tooltip = new("Tooltip"):Tooltip()
+			build.itemsTab:AddItemTooltip(tooltip, item, nil, true)
+			local lines = setmetatable({}, { __jsontype = "array" })
+			for _, line in ipairs(tooltip.lines) do
+				if line.text then
+					lines[#lines + 1] = { text = line.text, modifier = line.modLine ~= nil and line.modLine ~= false }
+				else
+					lines[#lines + 1] = { separator = true }
+				end
+			end
+			result[slot.slotName] = { rarity = item.rarity, lines = lines }
+		end
+	end
+	return result
+end
+
 function tools.import_build(main, args)
 	local doc = assert(common.xml.ParseXML(args.xml))
 	assert(doc[1] and doc[1].elem == "PathOfBuilding", "Expected PathOfBuilding XML.")
 	assert(not main.popups[1], "Close the current PoB dialog before importing.")
+	main.nativePlannerPreview = nil
 	main:SetMode("BUILD", false, args.name or "Imported Build", args.xml, true)
 	return { queued = true }
 end

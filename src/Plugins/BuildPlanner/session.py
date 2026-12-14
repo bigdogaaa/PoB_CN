@@ -3,7 +3,7 @@ import hashlib
 import itertools
 import math
 
-from .build_io import checked_build_xml, decode_build, share_code
+from .build_io import checked_build_xml, decode_build, load_local_build, share_code
 from .errors import ToolFailure
 from .reference_service import compare_references
 
@@ -13,9 +13,10 @@ class Snapshots:
     verification_fields = ("name", "level", "class", "ascendancy", "stats", "configuration", "skill_groups",
                            "equipment", "allocated_passives")
 
-    def __init__(self):
+    def __init__(self, build_directory=None):
         self.items = {}
         self.origins = {}
+        self.build_directory = build_directory
 
     def add(self, xml, name, source_url=None):
         build_id = "build_" + hashlib.sha256((name + "\x00" + xml).encode("utf-8")).hexdigest()[:24]
@@ -67,6 +68,11 @@ class Snapshots:
         return {"build_id": build_id, "previous_build_id": previous["build_id"], "build": applied}
 
     def call(self, engine, tool_name, args, progress):
+        if tool_name == "store_local_build":
+            if self.build_directory is None:
+                raise ToolFailure("local_builds_disabled", "The operator must configure a local build directory.")
+            xml = load_local_build(self.build_directory, args["filename"])
+            return self.add(xml, args.get("name", "Local PoB snapshot"))
         if tool_name == "store_build":
             if args.get("capture_current"):
                 xml = engine.call("export_build", {})["xml"]

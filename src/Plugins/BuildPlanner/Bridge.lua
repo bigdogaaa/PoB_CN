@@ -1,5 +1,6 @@
 -- Private request transport, independent of the planner actions.
 local json = require("dkjson")
+local nativePreview = require("Plugins.BuildPlanner.NativePreview")
 local ABI = 1
 
 local function publishResponse(bridge)
@@ -54,5 +55,8 @@ end
 
 return function(folder, token)
 	local bridge = { folder = folder, token = token }
-	return function(main) poll(bridge, main) end
+	return function(main)
+		poll(bridge, main)
+		nativePreview.draw(main)
+	end
 end
