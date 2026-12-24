@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: "23 */6 * * *"
   workflow_dispatch:
+    inputs:
+      prepare_current:
+        description: Build the version on main as a draft only
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -16,8 +21,8 @@ jobs:
       PYTHONUTF8: "1"
     timeout-minutes: 50
     outputs:
-      version: ${{ steps.sync.outputs.version }}
-      commit: ${{ steps.stage.outputs.commit }}
+      version: ${{ steps.sync.outputs.version || steps.current.outputs.version }}
+      commit: ${{ steps.stage.outputs.commit || steps.current.outputs.commit }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,11 +30,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - id: current
+        if: inputs.prepare_current
+        run: |
+          $v = (Get-Content VERSION.pob-cn.json -Raw | ConvertFrom-Json).version
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "commit=$env:GITHUB_SHA" >> $env:GITHUB_OUTPUT
       - id: sync
+        if: '!inputs.prepare_current'
         name: Merge latest stable upstream in isolation
         run: python -B tools/cnupdate/sync.py
       - name: Verify current public installer and update on manual runs
-        if: github.event_name == 'workflow_dispatch' && !steps.sync.outputs.version
+        if: github.event_name == 'workflow_dispatch' && !inputs.prepare_current && !steps.sync.outputs.version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -52,7 +64,7 @@ jobs:
           if ($LASTEXITCODE -or (git status --porcelain)) { throw "Not a clean candidate" }
           "commit=$(git rev-parse HEAD)" >> $env:GITHUB_OUTPUT
           git bundle create candidate.bundle HEAD "^$env:GITHUB_SHA"
-      - if: steps.sync.outputs.version
+      - if: steps.sync.outputs.version || inputs.prepare_current
         name: Package and test the installed MCP and updater
         run: |
           $nsis = "C:\Program Files (x86)\NSIS\makensis.exe"
@@ -67,7 +79,9 @@ jobs:
           }
           if ($LASTEXITCODE) { throw "Installer failed" }
           python -B tools/cnupdate/verify.py --out dist
-      - if: steps.sync.outputs.version
+          if ($LASTEXITCODE) { throw "Package verification failed" }
+          if (!(Test-Path candidate.bundle)) { Set-Content -LiteralPath current.sha -Value $env:GITHUB_SHA }
+      - if: steps.sync.outputs.version || inputs.prepare_current
         uses: actions/upload-artifact@v4
         with:
           name: candidate
@@ -76,12 +90,13 @@ jobs:
           if-no-files-found: error
           path: |
             candidate.bundle
+            current.sha
             dist/*.zip
             dist/*.exe
             dist/*.sha256
   publish:
     needs: build
-    if: needs.build.outputs.version && vars.CN_AUTO_RELEASE == 'enabled' && github.ref == 'refs/heads/main'
+    if: needs.build.outputs.version && (inputs.prepare_current || vars.CN_AUTO_RELEASE == 'enabled') && github.ref == 'refs/heads/main'
     environment: cn-release
     permissions:
       contents: write
@@ -98,14 +113,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.build.outputs.version }}
           SHA: ${{ needs.build.outputs.commit }}
+          DRAFT_ONLY: ${{ inputs.prepare_current }}
         run: |
           set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-cn\.[0-9]+)?$ ]]
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
-          git bundle verify release/candidate.bundle
-          git fetch --no-tags release/candidate.bundle HEAD
-          test "$(git rev-parse FETCH_HEAD)" = "$SHA"
-          test "$(git show -s --format=%P "$SHA")" = "$GITHUB_SHA"
+          if [[ "$DRAFT_ONLY" == "true" ]]; then
+            test "$SHA" = "$GITHUB_SHA"
+            test "$(tr -d '[:space:]' < release/current.sha)" = "$SHA"
+          else
+            git bundle verify release/candidate.bundle
+            git fetch --no-tags release/candidate.bundle HEAD
+            test "$(git rev-parse FETCH_HEAD)" = "$SHA"
+            test "$(git show -s --format=%P "$SHA")" = "$GITHUB_SHA"
+          fi
           test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
           test -z "$(git ls-remote origin "refs/tags/v$VERSION")"
           test -z "$(git diff --name-only "$GITHUB_SHA" "$SHA" -- .github tools src/Plugins)"
@@ -116,13 +137,16 @@ jobs:
           sha256sum --check *.sha256
           test -f "${GITHUB_REPOSITORY#*/}-$VERSION-Setup.exe"
           test -f "${GITHUB_REPOSITORY#*/}-$VERSION-Update.zip"
-          git push origin "$SHA:refs/heads/main"
-          gh release create "v$VERSION" --target "$SHA" --title "$GITHUB_REPOSITORY v$VERSION" --draft --notes "Windows 用户请下载 Setup.exe。已有内置更新的版本可以在程序内完成升级。升级前请保存并备份构筑。" *.zip *.exe *.sha256
+          if [[ "$DRAFT_ONLY" != "true" ]]; then git push origin "$SHA:refs/heads/main"; fi
+          mirror=$(grep -oE 'https://pan[.]quark[.]cn/s/[0-9a-f]+' ../../README.md | head -1)
+          printf 'Windows 用户请下载 Setup.exe。升级前请保存并备份构筑。\n\n如果 GitHub 下载较慢，建议使用[夸克网盘（国内网盘下载渠道）](%s)。\n\n[![夸克网盘分享二维码](https://raw.githubusercontent.com/%s/%s/docs/quark-download.png)](%s)\n' "$mirror" "$repo" "$SHA" "$mirror" > ../notes.md
+          gh release create "v$VERSION" --target "$SHA" --title "$GITHUB_REPOSITORY v$VERSION" --draft --notes-file ../notes.md *.zip *.exe *.sha256
           gh api "repos/$repo/releases?per_page=100" --jq ".[] | select(.tag_name==\"v$VERSION\")" > ../published.json
           jq -e --arg sha "$SHA" '.draft and .target_commitish==$sha' ../published.json
           for file in *.zip *.exe *.sha256; do
             digest=$(sha256sum "$file" | cut -d' ' -f1)
             jq -e --arg n "$file" --arg d "sha256:$digest" --argjson sz "$(stat -c%s "$file")" '.assets|any(.name==$n and .state=="uploaded" and .digest==$d and .size==$sz)' ../published.json
           done
+          if [[ "$DRAFT_ONLY" == "true" ]]; then exit 0; fi
           gh release edit "v$VERSION" --draft=false --latest
           test "$(gh api "repos/$repo/releases/latest" --jq .tag_name)" = "v$VERSION"
