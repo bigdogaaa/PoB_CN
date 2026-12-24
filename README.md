@@ -4,6 +4,12 @@
 
 **[下载 Windows 安装包](https://github.com/bigdogaaa/PoB_CN/releases/latest)** · [另一代工具 PoB2_CN](https://github.com/bigdogaaa/PoB2_CN) · [参与贡献](CONTRIBUTING.md)
 
+**[国内网盘下载渠道 · 夸克网盘](https://pan.quark.cn/s/dca1df97709c)**
+
+如果 GitHub 下载较慢，建议使用夸克网盘。点击上方链接或扫描下方二维码，下载文件名以 `-Setup.exe` 结尾的安装包。
+
+<a href="https://pan.quark.cn/s/dca1df97709c"><img src="docs/quark-download.png" width="168" alt="PoB_CN 夸克网盘分享二维码"></a>
+
 在 Releases 的 Assets 中选择 `PoB_CN-2.69.1-cn.1-Setup.exe`。升级前请关闭程序并备份构筑。用 PowerShell 执行 `Get-FileHash ./PoB_CN-2.69.1-cn.1-Setup.exe`，将结果与同名 `.sha256` 文件中的值核对。
 
 安装包已包含 MCP 服务。普通桌面使用无需配置 Python。要连接 AI 客户端，请另装 64 位 Python 3.10+，再按下方示例配置。

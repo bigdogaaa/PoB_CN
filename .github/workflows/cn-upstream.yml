@@ -12,6 +12,8 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-2022
+    env:
+      PYTHONUTF8: "1"
     timeout-minutes: 50
     outputs:
       version: ${{ steps.sync.outputs.version }}
@@ -26,6 +28,15 @@ jobs:
       - id: sync
         name: Merge latest stable upstream in isolation
         run: python -B tools/cnupdate/sync.py
+      - name: Verify current public installer and update on manual runs
+        if: github.event_name == 'workflow_dispatch' && !steps.sync.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content VERSION.pob-cn.json -Raw | ConvertFrom-Json).version
+          gh release download "v$v" --pattern '*-Setup.exe*' --pattern '*-Update.zip*' --dir dist
+          if ($LASTEXITCODE) { throw "Public asset download failed" }
+          python -B tools/cnupdate/verify.py --out dist
       - id: stage
         if: steps.sync.outputs.version
         name: Verify source and record exact candidate
@@ -34,6 +45,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -u
           git add -- src
+          if ($LASTEXITCODE) { throw "Staging failed" }
           python -B tools/cnupdate/verify.py
           if ($LASTEXITCODE) { throw "Source validation failed" }
           git commit -m "Integrate Chinese edition v${{ steps.sync.outputs.version }}"
@@ -102,6 +114,8 @@ jobs:
           test "$(gh api "repos/$repo/releases?per_page=100" --jq "map(select(.tag_name==\"v$VERSION\"))|length")" = 0
           cd release/dist
           sha256sum --check *.sha256
+          test -f "${GITHUB_REPOSITORY#*/}-$VERSION-Setup.exe"
+          test -f "${GITHUB_REPOSITORY#*/}-$VERSION-Update.zip"
           git push origin "$SHA:refs/heads/main"
           gh release create "v$VERSION" --target "$SHA" --title "$GITHUB_REPOSITORY v$VERSION" --draft --notes "Windows 用户请下载 Setup.exe。已有内置更新的版本可以在程序内完成升级。升级前请保存并备份构筑。" *.zip *.exe *.sha256
           gh api "repos/$repo/releases?per_page=100" --jq ".[] | select(.tag_name==\"v$VERSION\")" > ../published.json
