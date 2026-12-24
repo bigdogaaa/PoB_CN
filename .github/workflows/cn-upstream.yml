@@ -148,5 +148,14 @@ jobs:
             jq -e --arg n "$file" --arg d "sha256:$digest" --argjson sz "$(stat -c%s "$file")" '.assets|any(.name==$n and .state=="uploaded" and .digest==$d and .size==$sz)' ../published.json
           done
           if [[ "$DRAFT_ONLY" == "true" ]]; then exit 0; fi
-          gh release edit "v$VERSION" --draft=false --latest
-          test "$(gh api "repos/$repo/releases/latest" --jq .tag_name)" = "v$VERSION"
+          release_id=$(jq -er '.id' ../published.json)
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$SHA"
+          gh api --method PATCH "repos/$repo/releases/$release_id" -f tag_name="v$VERSION" -f target_commitish="$SHA" -F draft=false -f make_latest=true > ../live.json
+          jq -e --arg tag "v$VERSION" --arg sha "$SHA" '.draft == false and .tag_name==$tag and .target_commitish==$sha' ../live.json
+          for attempt in {1..10}; do
+            actual=$(git ls-remote origin "refs/tags/v$VERSION" | cut -f1)
+            if [[ "$actual" = "$SHA" && "$(gh api "repos/$repo/releases/latest" --jq .tag_name)" = "v$VERSION" ]]; then exit 0; fi
+            sleep 6
+          done
+          echo "Release tag or latest version did not match the verified build" >&2
+          exit 1
