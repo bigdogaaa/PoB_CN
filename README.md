@@ -1,12 +1,14 @@
 # PoB CN · 流放之路 1
 
-基于 Path of Building 2.69.0，含 BuildPlanner 0.8.6。可以粘贴国服装备文本、用中文查词缀，也可以在[本机构筑对比页](docs/build-comparison.md)同时查看最多五套构筑。
+基于 Path of Building 2.69.1，含 BuildPlanner 0.8.6。可以粘贴国服装备文本、用中文查词缀，也可以在[本机构筑对比页](docs/build-comparison.md)同时查看最多五套构筑。
 
 **[下载 Windows 安装包](https://github.com/bigdogaaa/PoB_CN/releases/latest)** · [另一代工具 PoB2_CN](https://github.com/bigdogaaa/PoB2_CN) · [参与贡献](CONTRIBUTING.md)
 
-在 Releases 的 Assets 中选择 `PoB_CN-2.69.0-cn.3-Setup.exe`。升级前请关闭程序并备份构筑。用 PowerShell 执行 `Get-FileHash ./PoB_CN-2.69.0-cn.3-Setup.exe`，将结果与同名 `.sha256` 文件中的值核对。
+在 Releases 的 Assets 中选择 `PoB_CN-2.69.1-cn.1-Setup.exe`。升级前请关闭程序并备份构筑。用 PowerShell 执行 `Get-FileHash ./PoB_CN-2.69.1-cn.1-Setup.exe`，将结果与同名 `.sha256` 文件中的值核对。
 
 安装包已包含 MCP 服务。普通桌面使用无需配置 Python。要连接 AI 客户端，请另装 64 位 Python 3.10+，再按下方示例配置。
+
+安装后每 12 小时检查一次中文版正式更新，也可以按 Ctrl+U 手动检查。确认下载后，请保存构筑并退出程序。升级会保留本地构筑和设置。更新包包含计算引擎、汉化和 MCP。在安装根目录创建空文件 .cn-no-auto 可关闭自动检查。旧版首次升级需手动安装。
 
 ## 从源码运行或打包
 

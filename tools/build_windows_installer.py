@@ -45,6 +45,14 @@ def build(root, nsis, output):
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / name, destination)
             installed.append(relative)
+        from cnupdate.package import prepare, update_archive
+        entries = {path.as_posix():payload/path for path in installed}
+        prepare(entries,work/"client")
+        for key, source in entries.items():
+            if payload/key != source:
+                shutil.copyfile(source,payload/key)
+        installed = list(map(Path,entries))
+        update_archive(entries,output.parent)
         remove = work / "remove.nsh"
         folders = {folder for path in installed for folder in path.parents if folder != Path(".")}
         commands = [f'Delete "$INSTDIR\\{name}"' for name in installed]
