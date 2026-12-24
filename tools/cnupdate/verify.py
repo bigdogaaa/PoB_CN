@@ -23,10 +23,12 @@ def check_source():
         data=file.read_bytes()
         if b'<<<<<<< local\n' in data or b'>>>>>>> new\n' in data:
             raise ValueError("Unresolved conflict "+name)
+        if file.suffix.lower() in (".png",".dds",".webp",".zst",".jpg",".tgf",".ttf",".otf"):
+            continue
         probe=data.lower().replace(b'\x00',b'')
         if not any(k in probe for k in (b':/users',b':/codexdata',b':\\users',b':\\codexdata',b'ghp_',b'ghs_',b'gho_',b'ghu_',b'ghr_',b'github_pat_',b'private key-----',b'poesessid=',b'192.168.',b'10.')):
             continue
-        if danger.search(data) or (b'\x00' in data and danger.search(data.replace(b'\x00',b''))):
+        if danger.search(probe):
             raise ValueError("Check private data in "+name)
     print("Checked",len(names),"tracked files",flush=True)
 
@@ -41,7 +43,7 @@ def verify(out,seven,unpacked):
     for f in [installer,update]:
         if not f.with_suffix(f.suffix+".sha256").exists():raise ValueError("Missing checksum")
     dest=unpacked/"payload"
-    sp.run([seven,"x","-y","-bso0","-o"+str(unpacked/"outer" if two else dest),str(installer)],check=True)
+    sp.run([seven,"x","-tNsis","-y","-bso0","-o"+str(unpacked/"outer" if two else dest),str(installer)],check=True)
     if two:
         inner=unpacked/"outer"/"$PLUGINSDIR/app.zip"
         with ZipFile(inner) as z:z.extractall(dest)

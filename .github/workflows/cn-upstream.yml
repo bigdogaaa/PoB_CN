@@ -1,0 +1,114 @@
+name: Chinese edition upstream releases
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cn-stable
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 50
+    outputs:
+      version: ${{ steps.sync.outputs.version }}
+      commit: ${{ steps.stage.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: sync
+        name: Merge latest stable upstream in isolation
+        run: python -B tools/cnupdate/sync.py
+      - id: stage
+        if: steps.sync.outputs.version
+        name: Verify source and record exact candidate
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git add -- src
+          python -B tools/cnupdate/verify.py
+          if ($LASTEXITCODE) { throw "Source validation failed" }
+          git commit -m "Integrate Chinese edition v${{ steps.sync.outputs.version }}"
+          if ($LASTEXITCODE -or (git status --porcelain)) { throw "Not a clean candidate" }
+          "commit=$(git rev-parse HEAD)" >> $env:GITHUB_OUTPUT
+          git bundle create candidate.bundle HEAD "^$env:GITHUB_SHA"
+      - if: steps.sync.outputs.version
+        name: Package and test the installed MCP and updater
+        run: |
+          $nsis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (!(Test-Path $nsis)) { choco install nsis --yes --no-progress }
+          $v = (Get-Content VERSION.pob-cn.json -Raw | ConvertFrom-Json).version
+          if (Test-Path tools/build_pob2_release.py) {
+            python -B tools/build_pob2_release.py dist
+            if ($LASTEXITCODE) { throw "ZIP failed" }
+            python -B tools/build_pob2_installer.py "dist/PoB2_CN-$v-Portable.zip" --makensis $nsis
+          } else {
+            python -B tools/build_windows_installer.py --makensis $nsis --output "dist/PoB_CN-$v-Setup.exe"
+          }
+          if ($LASTEXITCODE) { throw "Installer failed" }
+          python -B tools/cnupdate/verify.py --out dist
+      - if: steps.sync.outputs.version
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate
+          retention-days: 5
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            candidate.bundle
+            dist/*.zip
+            dist/*.exe
+            dist/*.sha256
+  publish:
+    needs: build
+    if: needs.build.outputs.version && vars.CN_AUTO_RELEASE == 'enabled' && github.ref == 'refs/heads/main'
+    environment: cn-release
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+          path: release
+      - name: Fast-forward only, publish verified files through a draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+          SHA: ${{ needs.build.outputs.commit }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-cn\.[0-9]+)?$ ]]
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          git bundle verify release/candidate.bundle
+          git fetch --no-tags release/candidate.bundle HEAD
+          test "$(git rev-parse FETCH_HEAD)" = "$SHA"
+          test "$(git show -s --format=%P "$SHA")" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test -z "$(git ls-remote origin "refs/tags/v$VERSION")"
+          test -z "$(git diff --name-only "$GITHUB_SHA" "$SHA" -- .github tools src/Plugins)"
+          test "$(git show "$SHA:VERSION.pob-cn.json" | jq -r .version)" = "$VERSION"
+          repo="$GITHUB_REPOSITORY"
+          test "$(gh api "repos/$repo/releases?per_page=100" --jq "map(select(.tag_name==\"v$VERSION\"))|length")" = 0
+          cd release/dist
+          sha256sum --check *.sha256
+          git push origin "$SHA:refs/heads/main"
+          gh release create "v$VERSION" --target "$SHA" --title "$GITHUB_REPOSITORY v$VERSION" --draft --notes "Windows 用户请下载 Setup.exe。已有内置更新的版本可以在程序内完成升级。升级前请保存并备份构筑。" *.zip *.exe *.sha256
+          gh api "repos/$repo/releases?per_page=100" --jq ".[] | select(.tag_name==\"v$VERSION\")" > ../published.json
+          jq -e --arg sha "$SHA" '.draft and .target_commitish==$sha' ../published.json
+          for file in *.zip *.exe *.sha256; do
+            digest=$(sha256sum "$file" | cut -d' ' -f1)
+            jq -e --arg n "$file" --arg d "sha256:$digest" --argjson sz "$(stat -c%s "$file")" '.assets|any(.name==$n and .state=="uploaded" and .digest==$d and .size==$sz)' ../published.json
+          done
+          gh release edit "v$VERSION" --draft=false --latest
+          test "$(gh api "repos/$repo/releases/latest" --jq .tag_name)" = "v$VERSION"
